@@ -24,10 +24,16 @@ A reusable, end-to-end equity research system built only on public data. Any US-
 
 📄 [Full report (PDF)](Step%204/reports/COST/COST_EVE_Report_20261208.pdf) · 📊 [Excel model](Step%202/Models/EVE_Model_COST_v2.xlsx) · 🧾 [Step 1 data file](Step%201/output/COST_financials.xlsx)
 
+**Power BI dashboard** — one template for every company; scenario (Bear / Base / Bull) and cash-policy slicers on every page.
+
+![COST valuation page of the Power BI dashboard](docs/img/dashboard.png)
+
+**Investment report** — ~11 pages, generated from the saved model (click a page to open the PDF).
+
 <p>
-<img src="docs/img/cost_report_p-01.png" width="32%">
-<img src="docs/img/cost_report_p-02.png" width="32%">
-<img src="docs/img/cost_report_p-03.png" width="32%">
+<a href="Step%204/reports/COST/COST_EVE_Report_20261208.pdf"><img src="docs/img/cost_report_p-01.png" width="32%"></a>
+<a href="Step%204/reports/COST/COST_EVE_Report_20261208.pdf"><img src="docs/img/cost_report_p-02.png" width="32%"></a>
+<a href="Step%204/reports/COST/COST_EVE_Report_20261208.pdf"><img src="docs/img/cost_report_p-03.png" width="32%"></a>
 </p>
 
 > Independent portfolio project built on public data. Not investment advice.
