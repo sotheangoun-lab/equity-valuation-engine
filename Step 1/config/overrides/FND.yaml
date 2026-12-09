@@ -1,0 +1,6 @@
+# FND overrides (2026-11-30)
+# FND tags balance-sheet cash only as CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents
+# (no plain CashAndCashEquivalentsAtCarryingValue after FY2017). FND reports no restricted cash,
+# so the combined tag = BS "Cash and cash equivalents" (FY2024 187.7m, FY2025 249.3m).
+prepend_tags:
+  cash: [CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents]

@@ -1,0 +1,45 @@
+# Company-specific overrides. Copy to config/overrides/<TICKER>.yaml (e.g. CMG.yaml).
+# Run `evp tags <TICKER>` first: it lists every XBRL tag the company used in its 10-Ks,
+# with values by fiscal year, so you can see what to map.
+
+# 1) Put extra tags IN FRONT of the standard priority list for an item
+#    (any standard taxonomy: us-gaap, dei, srt). Note: SEC's companyfacts API does NOT
+#    include company-extension tags (e.g. "cmg:..."); use manual values for those.
+prepend_tags:
+  cost_of_revenue:
+    - CostOfGoodsAndServicesSold
+
+# 2) Never use these tags for an item (e.g. a tag the company uses with a different meaning)
+exclude_tags:
+  revenue:
+    - SalesRevenueServicesNet
+
+# 3) Replace the derive formula for an item, e.g. build "restaurant operating costs" from components.
+#    Components must be standard items (or items you add under `extra_items`).
+derive:
+  cost_of_revenue:
+    formula: {food_bev_packaging: 1, labor: 1, occupancy: 1, other_operating_costs: 1}
+    mode: fallback
+
+# 4) Add company-specific line items (same schema as config/line_items.yaml)
+extra_items:
+  food_bev_packaging:
+    label: Food, beverage & packaging
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [CostDirectMaterial]
+
+# 5) Manual values, for numbers not available via the API. Always cite the source.
+#    Values are in raw units (USD, shares) with the same sign convention as line_items.yaml.
+manual:
+  other_operating_costs:
+    2024:
+      value: 1234000000
+      source: "10-K FY2024, Consolidated Statements of Income, p.42"
+
+# 6) Fiscal-year naming. Labels = year of the period end (10-day anchor) + offset.
+#    Default: offset taken from the company's latest 10-K. Set only if that is wrong.
+#    0 = year named by its end (WMT, TJX: year to Jan-2026 = FY2026)
+#   -1 = year named by its start (HD, TGT, KR: year to Jan-2026 = FY2025)
+# fiscal_year_offset: -1

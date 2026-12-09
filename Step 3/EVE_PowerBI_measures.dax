@@ -1,0 +1,295 @@
+// =====================================================================================
+// EVE — Step 3 Power BI template · measures · v3.3 (2026-12-07) — matches EVE_Dashboard.pbix
+// v3.3: Model & sources page — Audit Value added (formats fValuation[value] by unit code);
+//       Status Line rewritten: ignores row selections / visual filters on fValuation and adds the
+//       file's saved time. 103 measures in total.
+// v3.2: Comps page measures (10 added: peer medians, subject multiples, premiums, reference labels,
+//       headline); PE NTM Premium returns blank (not -1) when an input is missing;
+//       v3.1 optional Recommended Cash Policy Short included.
+//       fComps[role] values: Subject · Peer · Peer median · Excluded peer.
+// How to add them all at once:
+//   1. Home › Enter data › name the table _Measures (one column "x", one blank row) › Load.
+//   2. DAX query view (left rail, 4th icon) › New query › paste this whole file.
+//   3. Click "Update model with changes" (top of the editor) — every DEFINE MEASURE is added to _Measures.
+//   4. Run (F5): the EVALUATE at the bottom should return one row of COST numbers.
+//   5. Hide column _Measures[x]. Set number formats in Model view (list at the end of this file).
+// Assumes the queries in EVE_PowerBI_queries.pq and these relationships:
+//   dCompany[ticker] 1─* fFinancials, fValuation, fFootball, fComps, fCaseValuation (all [ticker])
+//   dYear[fiscal_year] 1─* fFinancials[fiscal_year]      dMetric[metric] 1─* fFinancials[metric]
+//   dScenario and dPolicy: no relationships (slicers read by the measures)
+// =====================================================================================
+DEFINE
+
+// ---------- Selection -------------------------------------------------------------------
+MEASURE '_Measures'[Sel Scenario] = SELECTEDVALUE ( dScenario[Scenario], "Base" )
+MEASURE '_Measures'[Live Policy] =
+    VAR p = CALCULATE ( MAX ( fFinancials[cash_policy] ), fFinancials[src] = "live" )
+    RETURN IF ( ISBLANK ( p ), "Accumulate cash", p )
+MEASURE '_Measures'[Sel Policy] = SELECTEDVALUE ( dPolicy[Policy], [Live Policy] )
+MEASURE '_Measures'[Selection Label] = [Sel Scenario] & " scenario · " & [Sel Policy]
+MEASURE '_Measures'[Company] = SELECTEDVALUE ( dCompany[ticker], "Select one company" )
+MEASURE '_Measures'[Valuation Date] = MAX ( dCompany[val_date] )
+MEASURE '_Measures'[Report Title] = [Company] & " — equity valuation · priced " & FORMAT ( [Valuation Date], "d mmm yyyy" )
+
+// ---------- Financials (history + selected scenario / cash policy) ------------------------
+MEASURE '_Measures'[Fin Value] =
+    VAR s = [Sel Scenario]
+    VAR p = [Sel Policy]
+    RETURN
+        CALCULATE (
+            SUM ( fFinancials[value] ),
+            KEEPFILTERS (
+                FILTER (
+                    ALL ( fFinancials[is_actual], fFinancials[scenario], fFinancials[cash_policy] ),
+                    fFinancials[is_actual]
+                        || ( fFinancials[scenario] = s
+                             && ( fFinancials[cash_policy] = "All" || fFinancials[cash_policy] = p ) )
+                )
+            )
+        )
+MEASURE '_Measures'[Revenue] = CALCULATE ( [Fin Value], fFinancials[metric] = "revenue" )
+MEASURE '_Measures'[Gross Profit] = CALCULATE ( [Fin Value], fFinancials[metric] = "gross_profit" )
+MEASURE '_Measures'[EBITDA] = CALCULATE ( [Fin Value], fFinancials[metric] = "ebitda" )
+MEASURE '_Measures'[EBIT] = CALCULATE ( [Fin Value], fFinancials[metric] = "operating_income" )
+MEASURE '_Measures'[NOPAT] = CALCULATE ( [Fin Value], fFinancials[metric] = "nopat" )
+MEASURE '_Measures'[Net Income] = CALCULATE ( [Fin Value], fFinancials[metric] = "net_income" )
+MEASURE '_Measures'[EPS] = CALCULATE ( [Fin Value], fFinancials[metric] = "eps_diluted" )
+MEASURE '_Measures'[DPS] = CALCULATE ( [Fin Value], fFinancials[metric] = "dps" )
+MEASURE '_Measures'[Diluted Shares] = CALCULATE ( [Fin Value], fFinancials[metric] = "shares_diluted" )
+MEASURE '_Measures'[FCFF] = CALCULATE ( [Fin Value], fFinancials[metric] = "fcff" )
+MEASURE '_Measures'[Capex] = ABS ( CALCULATE ( [Fin Value], fFinancials[metric] = "capex" ) )
+MEASURE '_Measures'[ROIC] = CALCULATE ( [Fin Value], fFinancials[metric] = "roic" )
+MEASURE '_Measures'[ROE] = CALCULATE ( [Fin Value], fFinancials[metric] = "roe" )
+MEASURE '_Measures'[Cash + STI] =
+    VAR g = CALCULATE ( [Fin Value], fFinancials[metric] = "cash_and_sti" )
+    RETURN IF ( NOT ISBLANK ( g ), g, CALCULATE ( [Fin Value], fFinancials[metric] IN { "cash", "short_term_investments" } ) )
+MEASURE '_Measures'[Cash Returned] =
+    VAR g = CALCULATE ( [Fin Value], fFinancials[metric] = "cash_returned" )
+    RETURN IF ( NOT ISBLANK ( g ), g, ABS ( CALCULATE ( [Fin Value], fFinancials[metric] IN { "dividends_paid", "buybacks" } ) ) )
+MEASURE '_Measures'[Gross Margin] = DIVIDE ( [Gross Profit], [Revenue] )
+MEASURE '_Measures'[EBITDA Margin] = DIVIDE ( [EBITDA], [Revenue] )
+MEASURE '_Measures'[EBIT Margin] = DIVIDE ( [EBIT], [Revenue] )
+MEASURE '_Measures'[Payout of Net Income] = DIVIDE ( [Cash Returned], [Net Income] )
+MEASURE '_Measures'[Revenue Growth] =
+    VAR y = MAX ( dYear[fiscal_year] )
+    VAR prev = CALCULATE ( [Revenue], REMOVEFILTERS ( dYear ), dYear[fiscal_year] = y - 1 )
+    RETURN IF ( NOT ISBLANK ( prev ), DIVIDE ( [Revenue], prev ) - 1 )
+MEASURE '_Measures'[Last Actual FY] = CALCULATE ( MAX ( fFinancials[fiscal_year] ), fFinancials[is_actual] = TRUE (), REMOVEFILTERS ( dYear ) )
+MEASURE '_Measures'[Last Forecast FY] = CALCULATE ( MAX ( fFinancials[fiscal_year] ), REMOVEFILTERS ( dYear ) )
+MEASURE '_Measures'[Revenue CAGR Forecast] =
+    VAR a = [Last Actual FY]
+    VAR b = [Last Forecast FY]
+    VAR r0 = CALCULATE ( [Revenue], REMOVEFILTERS ( dYear ), dYear[fiscal_year] = a )
+    VAR r1 = CALCULATE ( [Revenue], REMOVEFILTERS ( dYear ), dYear[fiscal_year] = b )
+    RETURN IF ( b > a && r0 > 0, ( r1 / r0 ) ^ ( 1 / ( b - a ) ) - 1 )
+MEASURE '_Measures'[EBIT Margin Final Year] =
+    VAR b = [Last Forecast FY]
+    RETURN CALCULATE ( [EBIT Margin], REMOVEFILTERS ( dYear ), dYear[fiscal_year] = b )
+MEASURE '_Measures'[EPS Final Year] =
+    VAR b = [Last Forecast FY]
+    RETURN CALCULATE ( [EPS], REMOVEFILTERS ( dYear ), dYear[fiscal_year] = b )
+MEASURE '_Measures'[Cash + STI Final Year] =
+    VAR b = [Last Forecast FY]
+    RETURN CALCULATE ( [Cash + STI], REMOVEFILTERS ( dYear ), dYear[fiscal_year] = b )
+MEASURE '_Measures'[ROE Final Year] =
+    VAR b = [Last Forecast FY]
+    RETURN CALCULATE ( [ROE], REMOVEFILTERS ( dYear ), dYear[fiscal_year] = b )
+
+// ---------- Price, target, rating (by scenario × cash policy) -----------------------------
+MEASURE '_Measures'[Price] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "share_price" )
+MEASURE '_Measures'[Target] =
+    VAR s = [Sel Scenario]
+    VAR p = [Sel Policy]
+    RETURN CALCULATE ( MAX ( fCaseValuation[target_price] ), fCaseValuation[scenario] = s, fCaseValuation[cash_policy] = p )
+MEASURE '_Measures'[Exp Total Return] =
+    VAR s = [Sel Scenario]
+    VAR p = [Sel Policy]
+    RETURN CALCULATE ( MAX ( fCaseValuation[exp_total_return] ), fCaseValuation[scenario] = s, fCaseValuation[cash_policy] = p )
+MEASURE '_Measures'[Rating] =
+    VAR s = [Sel Scenario]
+    VAR p = [Sel Policy]
+    RETURN CALCULATE ( MAX ( fCaseValuation[rating] ), fCaseValuation[scenario] = s, fCaseValuation[cash_policy] = p )
+MEASURE '_Measures'[Rating Color] = SWITCH ( [Rating], "BUY", "#2E7D32", "SELL", "#C00000", "HOLD", "#BF8F00", "#7F7F7F" )
+MEASURE '_Measures'[Upside to Target] = DIVIDE ( [Target], [Price] ) - 1
+MEASURE '_Measures'[Target Live Model] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "target_price" )
+MEASURE '_Measures'[Case Target] = MAX ( fCaseValuation[target_price] )
+MEASURE '_Measures'[Case Return] = MAX ( fCaseValuation[exp_total_return] )
+MEASURE '_Measures'[Case Rating] = MAX ( fCaseValuation[rating] )
+
+// ---------- Intrinsic value --------------------------------------------------------------
+MEASURE '_Measures'[DCF Value] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "dcf_value_ps" )
+MEASURE '_Measures'[DCF Value Weighted] = CALCULATE ( [DCF Value], fValuation[case] = "Weighted" )
+MEASURE '_Measures'[DCF Value Sel Scenario] =
+    VAR s = [Sel Scenario]
+    RETURN CALCULATE ( [DCF Value], fValuation[case] = s )
+MEASURE '_Measures'[DCF Upside Sel Scenario] = DIVIDE ( [DCF Value Sel Scenario], [Price] ) - 1
+MEASURE '_Measures'[DCF EV] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "dcf_ev" )
+MEASURE '_Measures'[Scenario Weight] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "scenario_weight" )
+MEASURE '_Measures'[Blended Value] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "blended_value_ps" )
+MEASURE '_Measures'[Comps Value Median] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "comps_value_ps", fValuation[case] = "Median" )
+MEASURE '_Measures'[Comps Value Low] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "comps_value_ps", fValuation[case] = "Low" )
+MEASURE '_Measures'[Comps Value High] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "comps_value_ps", fValuation[case] = "High" )
+MEASURE '_Measures'[Market Premium to Value] = DIVIDE ( [Price], [DCF Value Weighted] ) - 1
+
+// ---------- Cost of capital & DCF inputs -------------------------------------------------
+MEASURE '_Measures'[WACC] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "wacc" )
+MEASURE '_Measures'[Cost of Equity] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "cost_of_equity" )
+MEASURE '_Measures'[Risk-free Rate] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "rf" )
+MEASURE '_Measures'[ERP] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "erp" )
+MEASURE '_Measures'[Beta] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "beta" )
+MEASURE '_Measures'[After-tax Kd] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "kd_after_tax" )
+MEASURE '_Measures'[Equity Weight] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "w_e" )
+MEASURE '_Measures'[Terminal Growth] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "terminal_g" )
+MEASURE '_Measures'[RONIC] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "ronic" )
+MEASURE '_Measures'[TV Share of EV] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "tv_share" )
+
+// ---------- Reverse DCF: what the price implies ------------------------------------------
+MEASURE '_Measures'[Implied WACC] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "implied_wacc" )
+MEASURE '_Measures'[Implied Terminal Growth] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "implied_g" )
+MEASURE '_Measures'[Implied EBIT Margin] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "implied_ebit_margin" )
+MEASURE '_Measures'[Implied Revenue CAGR] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "implied_rev_cagr" )
+MEASURE '_Measures'[Value at Infinite RONIC] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "value_ronic_inf" )
+
+// ---------- Street consensus and forward multiples ---------------------------------------
+MEASURE '_Measures'[Consensus Target Mean] = CALCULATE ( MAX ( fFootball[point] ), fFootball[metric] = "ff_consensus" )
+MEASURE '_Measures'[Consensus Target Low] = CALCULATE ( MAX ( fFootball[low] ), fFootball[metric] = "ff_consensus" )
+MEASURE '_Measures'[Consensus Target High] = CALCULATE ( MAX ( fFootball[high] ), fFootball[metric] = "ff_consensus" )
+MEASURE '_Measures'[Consensus Target Median] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "tp_consensus_median" )
+MEASURE '_Measures'[Analysts] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "tp_consensus_n" )
+MEASURE '_Measures'[Upside to Consensus] = DIVIDE ( [Consensus Target Mean], [Price] ) - 1
+MEASURE '_Measures'[Target vs Consensus] = DIVIDE ( [Target], [Consensus Target Mean] ) - 1
+MEASURE '_Measures'[Consensus EPS NTM] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "eps_cons_ntm" )
+MEASURE '_Measures'[PE NTM] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "pe_ntm" )
+MEASURE '_Measures'[PE NTM Peer Median] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "pe_ntm_peer_median" )
+MEASURE '_Measures'[PE NTM Premium] =
+    VAR s = [PE NTM]
+    VAR m = [PE NTM Peer Median]
+    RETURN DIVIDE ( s - m, m )
+
+// ---------- Football field ---------------------------------------------------------------
+MEASURE '_Measures'[FF Low] = SUM ( fFootball[low] )
+MEASURE '_Measures'[FF Width] = SUM ( fFootball[width] )
+MEASURE '_Measures'[FF High] = SUM ( fFootball[high] )
+MEASURE '_Measures'[FF Point] = SUM ( fFootball[point] )
+
+// ---------- Comps ------------------------------------------------------------------------
+MEASURE '_Measures'[Comps Bar Color] =
+    SWITCH ( SELECTEDVALUE ( fComps[role] ), "Subject", "#1F3864", "Peer median", "#BF8F00", "Excluded peer", "#D9D9D9", "#8EA9DB" )
+// v3.2 — Comps page cards. Medians read the model's "Peer median" row (respects the Comps col AD
+// include flags) and fall back to the median of the Peer rows if that row is missing.
+MEASURE '_Measures'[EV EBITDA Subject] =
+    CALCULATE ( MAX ( fComps[ev_ebitda] ), fComps[role] = "Subject" )
+MEASURE '_Measures'[EV EBIT Subject] =
+    CALCULATE ( MAX ( fComps[ev_ebit] ), fComps[role] = "Subject" )
+MEASURE '_Measures'[EV EBITDA Peer Median] =
+    COALESCE (
+        CALCULATE ( MAX ( fComps[ev_ebitda] ), fComps[role] = "Peer median" ),
+        CALCULATE ( MEDIAN ( fComps[ev_ebitda] ), fComps[role] = "Peer" )
+    )
+MEASURE '_Measures'[EV EBIT Peer Median] =
+    COALESCE (
+        CALCULATE ( MAX ( fComps[ev_ebit] ), fComps[role] = "Peer median" ),
+        CALCULATE ( MEDIAN ( fComps[ev_ebit] ), fComps[role] = "Peer" )
+    )
+MEASURE '_Measures'[EV EBITDA Premium] =
+    VAR s = [EV EBITDA Subject]
+    VAR m = [EV EBITDA Peer Median]
+    RETURN DIVIDE ( s - m, m )
+MEASURE '_Measures'[EV EBIT Premium] =
+    VAR s = [EV EBIT Subject]
+    VAR m = [EV EBIT Peer Median]
+    RETURN DIVIDE ( s - m, m )
+// Card reference labels: the callout shows the multiple (x); median and premium sit together here.
+MEASURE '_Measures'[EV EBITDA Ref] =
+    "Median " & FORMAT ( [EV EBITDA Peer Median], "0.0" ) & "x · premium "
+        & FORMAT ( [EV EBITDA Premium], "+0%;-0%" )
+MEASURE '_Measures'[EV EBIT Ref] =
+    "Median " & FORMAT ( [EV EBIT Peer Median], "0.0" ) & "x · premium "
+        & FORMAT ( [EV EBIT Premium], "+0%;-0%" )
+MEASURE '_Measures'[PE NTM Ref] =
+    "Median " & FORMAT ( [PE NTM Peer Median], "0.0" ) & "x · premium "
+        & FORMAT ( [PE NTM Premium], "+0%;-0%" )
+MEASURE '_Measures'[Comps Headline] =
+    [Company] & " trades at " & FORMAT ( [PE NTM Premium], "+0%;-0%" )
+        & " to the peer median on calendarized NTM EPS"
+
+// ---------- Model status -----------------------------------------------------------------
+MEASURE '_Measures'[Model Check] = CALCULATE ( MAX ( fValuation[text] ), fValuation[metric] = "master_check" )
+MEASURE '_Measures'[Open Warnings] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "warnings" )
+MEASURE '_Measures'[Recommended Cash Policy] = CALCULATE ( MAX ( fValuation[text] ), fValuation[metric] = "cash_policy_rec" )
+// v3.1 — short policy name for cards (needs the dPolicy[Policy Short] column, guide §1.7)
+MEASURE '_Measures'[Recommended Cash Policy Short] =
+    VAR p = [Recommended Cash Policy]
+    RETURN COALESCE ( LOOKUPVALUE ( dPolicy[Policy Short], dPolicy[Policy], p ), p )
+// v3.3 — removes every filter on fValuation (a selected row in the audit table used to blank it /
+// show FAIL), re-applies only the company, and finds the rows by label.
+MEASURE '_Measures'[Status Line] =
+    VAR t    = SELECTEDVALUE ( dCompany[ticker] )
+    VAR chk  = CALCULATE ( MAX ( fValuation[value] ), REMOVEFILTERS ( fValuation ),
+                   dCompany[ticker] = t, CONTAINSSTRING ( fValuation[label], "Model checks" ) )
+    VAR warn = CALCULATE ( MAX ( fValuation[value] ), REMOVEFILTERS ( fValuation ),
+                   dCompany[ticker] = t, CONTAINSSTRING ( fValuation[label], "Open warnings" ) )
+    VAR f    = SELECTEDVALUE ( dCompany[model_file] )
+    VAR d    = SELECTEDVALUE ( dCompany[file_modified] )
+    RETURN
+        "Model checks: " & IF ( chk = 1, "OK", "FAIL" )
+        & " · open warnings: " & FORMAT ( warn, "0" )
+        & " · model file: " & f
+        & " (saved " & FORMAT ( d, "d mmm yyyy hh:mm" ) & ")"
+// v3.3 — audit table value, formatted by fValuation[unit]. Unit codes (COST model v2):
+// %, x, USD/sh, USD m, #, flag, code, code (1 buy, 0 hold, −1 sell). Unlisted codes show 4 dp.
+MEASURE '_Measures'[Audit Value] =
+    VAR v = MAX ( fValuation[value] )
+    VAR u = MAX ( fValuation[unit] )
+    RETURN
+        IF ( ISBLANK ( v ), BLANK (),
+            SWITCH ( TRUE (),
+                u = "%",                FORMAT ( v, "0.00%" ),
+                u = "x",                FORMAT ( v, "0.0" ) & "x",
+                u = "USD/sh",           FORMAT ( v, "#,##0.00" ),
+                u = "USD m",            FORMAT ( v, "#,##0" ),
+                u IN { "#", "flag" },   FORMAT ( v, "0" ),
+                LEFT ( u, 4 ) = "code", FORMAT ( v, "0" ),
+                FORMAT ( v, "#,##0.0000" ) ) )
+
+EVALUATE
+ROW (
+    "Company", [Company],
+    "Price", [Price],
+    "Target", [Target],
+    "Rating", [Rating],
+    "Selection", [Selection Label],
+    "Weighted DCF", [DCF Value Weighted],
+    "Revenue FY2036E", CALCULATE ( [Revenue], dYear[fiscal_year] = 2036 ),
+    "EPS FY2036E", CALCULATE ( [EPS], dYear[fiscal_year] = 2036 ),
+    "PE NTM", [PE NTM],
+    "Implied WACC", [Implied WACC],
+    "PE NTM Ref", [PE NTM Ref],            // Median 23.2x · premium +100%
+    "EV EBITDA Ref", [EV EBITDA Ref],      // Median 13.4x · premium +143%
+    "EV EBIT Ref", [EV EBIT Ref],          // Median 18.6x · premium +114%
+    "Status", [Status Line]                // Model checks: OK · open warnings: 2 · model file: … (saved …)
+)
+// Note: in DAX query view with no company filter, wrap single-company measures in
+//   CALCULATE ( …, dCompany[ticker] = "COST" ) to test them.
+
+// =====================================================================================
+// Number formats — Model view › select several measures with Ctrl › Properties › Format
+//   Currency $ 2 dp ($#,##0.00): Price, Target, Target Live Model, Case Target, DCF Value, DCF Value Weighted,
+//       DCF Value Sel Scenario, Blended Value, Comps Value Median/Low/High, Value at Infinite RONIC,
+//       Consensus Target Mean/Low/High/Median, Consensus EPS NTM, EPS, DPS, EPS Final Year, FF Low/Width/High/Point
+//   Whole number with thousands separator ($m): Revenue, Gross Profit, EBITDA, EBIT, NOPAT, Net Income, FCFF, Capex,
+//       Cash + STI, Cash Returned, Cash + STI Final Year, DCF EV
+//   Percentage 1 dp: Gross Margin, EBITDA Margin, EBIT Margin, Payout of Net Income, Revenue Growth, Revenue CAGR Forecast,
+//       EBIT Margin Final Year, ROIC, ROE, ROE Final Year, Scenario Weight, WACC, Cost of Equity, Risk-free Rate, ERP,
+//       After-tax Kd, Equity Weight, Terminal Growth, RONIC, TV Share of EV, Implied WACC, Implied Terminal Growth,
+//       Implied EBIT Margin, Implied Revenue CAGR
+//   Custom +0%;-0% : Upside to Target, Exp Total Return, Case Return, DCF Upside Sel Scenario, Market Premium to Value,
+//       Upside to Consensus, Target vs Consensus, PE NTM Premium
+//   Custom +0%;-0%;0% : EV EBITDA Premium, EV EBIT Premium
+//   Custom 0.0"x": PE NTM, PE NTM Peer Median, EV EBITDA Subject, EV EBIT Subject, EV EBITDA Peer Median,
+//       EV EBIT Peer Median
+//   Text (no format): Comps Bar Color, EV EBITDA Ref, EV EBIT Ref, PE NTM Ref, Comps Headline,
+//       Recommended Cash Policy Short, Status Line, Audit Value (already formatted as text)
+//   Decimal 2 dp: Beta          Whole number: Analysts, Open Warnings,
+//       Last Actual FY, Last Forecast FY (no thousands separator)          Diluted Shares: #,##0.0
+// =====================================================================================

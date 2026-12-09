@@ -1,0 +1,118 @@
+# HD overrides
+# (2026-11-23) Reported change-in-cash tags exclude FX; derive it including FX.
+# (2026-11-30, Stage 2.13 HD model test)
+# IS  interest_and_other_net: HD's tag is NET of interest expense (FY2025 -2,288 = 124 - 2,412), but the
+#     model treats this item as interest & other income on cash (as COST) -> derive like COST:
+#     pre-tax - EBIT + interest expense (FY2025 18,602 - 20,890 + 2,412 = 124 = interest and other income).
+# BS  intangibles FY2020 untagged net -> gross - accumulated amortization (3,781 - 169 = 3,612; same rule
+#     gives FY2021 3,846 - 343 = 3,503 = reported). other_noncurrent_assets = residual so intangibles are
+#     not double counted (FY2021-22 tag 4,205 / 3,958 included them).
+#     other_noncurrent_liabilities = other liabilities + deferred income taxes (DTL had no line:
+#     296 / 440 / 491 / 706 / 1,131 / 909 / 1,019 / 863 / 1,962 / 2,845 FY2016-25).
+# CF  debt_issued tag ProceedsFromIssuanceOfLongTermDebtAndCapitalSecuritiesNet (was 0, e.g. FY2024 10,010).
+#     Commercial paper net -> st_borrowings_proceeds. other_financing = other financing + stock-plan proceeds.
+#     other_investing = PaymentsForProceedsFromOtherInvestingActivities (sign -1); FY2016-17 also PP&E sales
+#     (38 / 47 - 4 = 43), tagged separately then -> manual (tag sign).
+#     Working capital: inventories and AP & accrued mapped; other WC stays in the CFO remainder row.
+exclude_tags:
+  net_change_cash:
+  - CashAndCashEquivalentsPeriodIncreaseDecrease
+  - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseExcludingExchangeRateEffect
+prepend_tags:
+  debt_issued: [ProceedsFromIssuanceOfLongTermDebtAndCapitalSecuritiesNet]
+extra_items:
+  intang_gross:
+    label: Intangible assets, gross (memo)
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [IntangibleAssetsGrossExcludingGoodwill]
+  intang_accum_amort:
+    label: Accumulated amortization, finite-lived intangibles (memo)
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [FiniteLivedIntangibleAssetsAccumulatedAmortization]
+  other_ncl_reported:
+    label: Other long-term liabilities (as reported, memo)
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [OtherLiabilitiesNoncurrent]
+  deferred_tax_liab:
+    label: Deferred income taxes (liability)
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [DeferredIncomeTaxLiabilitiesNet, DeferredTaxLiabilitiesNoncurrent]
+  chg_inventories:
+    label: Change in merchandise inventories
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncreaseDecreaseInRetailRelatedInventories]
+    sign: -1
+  chg_payables:
+    label: Change in accounts payable and accrued expenses
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncreaseDecreaseInAccountsPayableAndAccruedLiabilities]
+  other_investing:
+    label: Other investing activities, net
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [PaymentsForProceedsFromOtherInvestingActivities]
+    sign: -1
+  st_borrowings_proceeds:
+    label: Commercial paper, net
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [ProceedsFromRepaymentsOfCommercialPaper]
+  other_fin_reported:
+    label: Other financing activities (as reported, memo)
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [ProceedsFromPaymentsForOtherFinancingActivities]
+  stock_plan_proceeds:
+    label: Proceeds from sales of common stock (stock plans)
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [ProceedsFromIssuanceOfCommonStock]
+  other_financing:
+    label: Other financing activities, net (incl. stock-plan proceeds)
+    statement: CF
+    period: duration
+    unit: USD
+    tags: []
+derive:
+  net_change_cash:
+    formula: {cfo: 1, cfi: 1, cff: 1, fx_effect: 1}
+    mode: fallback
+  interest_and_other_net:
+    formula: {pretax_income: 1, operating_income: -1, interest_expense: 1}
+    mode: always
+  intangibles:
+    formula: {intang_gross: 1, intang_accum_amort: -1}
+    mode: fallback
+  other_noncurrent_assets:
+    formula: {total_assets: 1, total_current_assets: -1, ppe_net: -1, operating_lease_rou: -1,
+              long_term_investments: -1, goodwill: -1, intangibles: -1}
+    mode: always
+    optional: [operating_lease_rou, long_term_investments, intangibles]
+  other_noncurrent_liabilities:
+    formula: {other_ncl_reported: 1, deferred_tax_liab: 1}
+    mode: always
+    optional: [deferred_tax_liab]
+  other_financing:
+    formula: {other_fin_reported: 1, stock_plan_proceeds: 1}
+    mode: always
+    optional: [stock_plan_proceeds]
+manual:
+  other_investing:
+    2016: {value: -38000000, source: "FY2016 10-K CF: proceeds from sales of property and equipment 38 (other investing 0); tag sign"}
+    2017: {value: -43000000, source: "FY2017 10-K CF: PP&E sales 47 + other investing -4 = 43; tag sign"}

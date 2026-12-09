@@ -1,0 +1,41 @@
+# Pipeline settings. Paths are relative to the project root.
+
+sec:
+  # SEC requires a descriptive User-Agent ("Name email"). Set SEC_USER_AGENT in .env
+  # to override this value without editing the file.
+  user_agent: "Your Name your.email@example.com"
+  requests_per_second: 8          # SEC fair-access limit is 10/s
+  cache_dir: data/cache
+  cache_max_age_hours: 24         # re-download companyfacts after this many hours
+
+pipeline:
+  years: 10                       # number of most recent fiscal years to keep
+  annual_forms: ["10-K", "10-K/A", "10-KT", "10-KT/A"]
+  # When the same period is reported in several filings (original + later comparatives):
+  #   latest   -> use the most recently filed value (captures restatements / recasts)  [sell-side default]
+  #   original -> use the value as first reported
+  restatement_policy: latest
+  duration_days: [340, 380]       # what counts as an annual period (52/53-week years included)
+  split_adjust: true              # restate share counts / per-share data to the latest share basis
+
+database:
+  path: data/equity.duckdb
+
+export:
+  output_dir: output
+  units: millions                 # millions | thousands | units  (per-share data never scaled)
+  cell_comments: true             # hover comment on every reported cell: tag + accession number
+
+market:
+  price_providers: [yfinance, stooq]   # tried in order; override with --price TICKER=VALUE
+
+macro:
+  start_date: "2005-01-01"
+  fred_series:
+    DGS10: "10-Year Treasury Constant Maturity Rate (%)"
+
+qc:
+  rel_tol: 0.0005                 # 0.05% of the expected value...
+  abs_tol_usd: 2000000            # ...or $2m, whichever is larger (rounding in filings reported in $m)
+  eps_rel_tol: 0.02               # EPS recompute tolerance (weighted shares are rounded)
+  yoy_change_flag: 1.0            # flag |YoY change| > 100% on key lines (INFO)

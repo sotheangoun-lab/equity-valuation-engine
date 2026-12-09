@@ -1,0 +1,55 @@
+# EVE Step 4 — narrative for one company.
+# Text only: every number is a {token} filled from the model by eve_report.py
+# (run `python eve_report.py --list-tokens` to see them all). **double asterisks** = bold.
+# Write the qualitative view here; never type a number the model already has.
+
+ticker: TICKER
+company: Company name
+exchange: NYSE
+sector: Sector · Sub-industry
+analyst: Sothea Nguon, CFA
+report_type: Initiation of coverage
+
+# Required keys — each is prose with {tokens}; see `python eve_report.py --model ... --list-tokens`
+headline: "One-line call — {rating}, PT {target}"
+summary: >-
+  One paragraph: rating, target, expected return and the core reason.
+key_points:
+  - "**Point 1.** ..."
+  - "**Point 2.** ..."
+thesis_intro: >-
+  ...
+thesis:
+  - title: "1. ..."
+    body: >-
+      ...
+  - title: "2. ..."
+    body: >-
+      ...
+  - title: "3. ..."
+    body: >-
+      ...
+valuation_commentary: >-
+  ...
+dcf_commentary: >-
+  ...
+wacc_commentary: >-
+  ...
+reverse_dcf_intro: >-
+  ...
+comps_commentary: >-
+  ...
+scenario_commentary: >-
+  ...
+financials_commentary: >-
+  ...
+cash_policy_commentary: >-
+  ...
+risks_upside:
+  - "..."
+risks_downside:
+  - "..."
+catalysts:
+  - "..."
+bear_view_note: >-
+  ...

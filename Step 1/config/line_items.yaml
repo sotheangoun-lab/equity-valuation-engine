@@ -1,0 +1,695 @@
+# Standard line-item map: XBRL tags -> standardized line items.
+#
+# Each item:
+#   label      display label in Excel
+#   statement  IS | BS | CF | SUPP
+#   period     duration (flows) | instant (balances)
+#   unit       USD | shares | USD/shares
+#   tags       ordered priority list. For each fiscal year the FIRST tag that has a value wins;
+#              every other tag with a value is kept in the candidates table for audit.
+#              Bare names are us-gaap; prefix others, e.g. "dei:EntityCommonStockSharesOutstanding".
+#   sign       multiplier applied to the reported XBRL value (default 1).
+#              Convention: IS expenses stay positive (as reported); CF outflows are NEGATIVE so
+#              CF lines sum (CFO + CFI + CFF + FX = net change in cash).
+#   required   missing values are flagged WARN in QC (others are listed as INFO)
+#   derive     formula over other standardized items (signed values):
+#                formula:  {item: coefficient}
+#                optional: components treated as 0 when missing
+#                mode:     fallback (only if no tag reported, default) | always
+#
+# Company-specific additions go in config/overrides/<TICKER>.yaml (see README).
+# Order matters for derived items: components must be listed before the item that uses them.
+
+items:
+
+  # ───────────────────────────── INCOME STATEMENT ─────────────────────────────
+  revenue:
+    label: Revenue
+    statement: IS
+    period: duration
+    unit: USD
+    required: true
+    tags:
+      - Revenues
+      - RevenueFromContractWithCustomerExcludingAssessedTax
+      - RevenueFromContractWithCustomerIncludingAssessedTax
+      - SalesRevenueNet
+      - SalesRevenueGoodsNet
+      - SalesRevenueServicesNet
+
+  cost_of_revenue:
+    label: Cost of revenue
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+      - CostOfGoodsAndServicesSold
+      - CostOfRevenue
+      - CostOfGoodsSold
+      - CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization
+      - CostOfGoodsSoldExcludingDepreciationDepletionAndAmortization
+
+  gross_profit:
+    label: Gross profit
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [GrossProfit]
+    derive:
+      formula: {revenue: 1, cost_of_revenue: -1}
+
+  sga:
+    label: Selling, general & administrative
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+      - SellingGeneralAndAdministrativeExpense
+      - GeneralAndAdministrativeExpense
+
+  rnd:
+    label: Research & development
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [ResearchAndDevelopmentExpense]
+
+  total_operating_expenses:
+    label: Total operating costs & expenses
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+      - CostsAndExpenses
+      - OperatingExpenses
+
+  operating_income:
+    label: Operating income (EBIT)
+    statement: IS
+    period: duration
+    unit: USD
+    required: true
+    tags: [OperatingIncomeLoss]
+
+  interest_expense:
+    label: Interest expense
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+      - InterestExpense
+      - InterestExpenseNonoperating
+      - InterestExpenseDebt
+      - InterestAndDebtExpense
+
+  interest_income:
+    label: Interest & investment income
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+      - InvestmentIncomeInterest
+      - InvestmentIncomeInterestAndDividend
+      - InterestIncomeOther
+      - InvestmentIncomeNet
+
+  interest_and_other_net:
+    label: Interest & other income (expense), net
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+      - NonoperatingIncomeExpense
+      - OtherNonoperatingIncomeExpense
+      - InterestIncomeExpenseNonoperatingNet
+
+  pretax_income:
+    label: Pre-tax income
+    statement: IS
+    period: duration
+    unit: USD
+    required: true
+    tags:
+      - IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest
+      - IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments
+      - IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic
+
+  income_tax:
+    label: Income tax expense
+    statement: IS
+    period: duration
+    unit: USD
+    required: true
+    tags: [IncomeTaxExpenseBenefit]
+
+  net_income_incl_nci:
+    label: Net income incl. NCI
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [ProfitLoss]
+
+  nci_income:
+    label: Net income attributable to NCI
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [NetIncomeLossAttributableToNoncontrollingInterest]
+
+  net_income:
+    label: Net income attributable to common
+    statement: IS
+    period: duration
+    unit: USD
+    required: true
+    tags:
+      - NetIncomeLoss
+      - NetIncomeLossAvailableToCommonStockholdersBasic
+
+  eps_basic:
+    label: EPS - basic
+    statement: IS
+    period: duration
+    unit: USD/shares
+    tags: [EarningsPerShareBasic]
+
+  eps_diluted:
+    label: EPS - diluted
+    statement: IS
+    period: duration
+    unit: USD/shares
+    required: true
+    tags: [EarningsPerShareDiluted, EarningsPerShareBasicAndDiluted]
+
+  shares_basic:
+    label: Weighted avg. shares - basic
+    statement: IS
+    period: duration
+    unit: shares
+    tags: [WeightedAverageNumberOfSharesOutstandingBasic]
+
+  shares_diluted:
+    label: Weighted avg. shares - diluted
+    statement: IS
+    period: duration
+    unit: shares
+    required: true
+    tags:
+      - WeightedAverageNumberOfDilutedSharesOutstanding
+      - WeightedAverageNumberOfShareOutstandingBasicAndDiluted
+
+  dps:
+    label: Dividends declared per share
+    statement: IS
+    period: duration
+    unit: USD/shares
+    tags:
+      - CommonStockDividendsPerShareDeclared
+      - CommonStockDividendsPerShareCashPaid
+
+  # ─────────────────────────────── BALANCE SHEET ───────────────────────────────
+  cash:
+    label: Cash & cash equivalents
+    statement: BS
+    period: instant
+    unit: USD
+    required: true
+    tags:
+      - CashAndCashEquivalentsAtCarryingValue
+      - CashCashEquivalentsAndShortTermInvestments
+      - Cash
+
+  short_term_investments:
+    label: Short-term investments
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - ShortTermInvestments
+      - AvailableForSaleSecuritiesDebtSecuritiesCurrent
+      - MarketableSecuritiesCurrent
+      - HeldToMaturitySecuritiesCurrent
+
+  receivables:
+    label: Accounts receivable, net
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - AccountsReceivableNetCurrent
+      - ReceivablesNetCurrent
+      - AccountsNotesAndLoansReceivableNetCurrent
+
+  inventory:
+    label: Inventories
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - InventoryNet
+      - RetailRelatedInventoryMerchandise
+      - InventoryFinishedGoods
+
+  other_current_assets:
+    label: Prepaid & other current assets
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - PrepaidExpenseAndOtherAssetsCurrent
+      - OtherAssetsCurrent
+      - PrepaidExpenseCurrent
+
+  total_current_assets:
+    label: Total current assets
+    statement: BS
+    period: instant
+    unit: USD
+    required: true
+    tags: [AssetsCurrent]
+
+  ppe_net:
+    label: Property & equipment, net
+    statement: BS
+    period: instant
+    unit: USD
+    required: true
+    tags:
+      - PropertyPlantAndEquipmentNet
+      - PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization
+
+  operating_lease_rou:
+    label: Operating lease right-of-use assets
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [OperatingLeaseRightOfUseAsset]
+
+  long_term_investments:
+    label: Long-term investments
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - LongTermInvestments
+      - AvailableForSaleSecuritiesDebtSecuritiesNoncurrent
+      - MarketableSecuritiesNoncurrent
+      - HeldToMaturitySecuritiesNoncurrent
+
+  goodwill:
+    label: Goodwill
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [Goodwill]
+
+  intangibles:
+    label: Intangible assets, net
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - IntangibleAssetsNetExcludingGoodwill
+      - FiniteLivedIntangibleAssetsNet
+
+  other_noncurrent_assets:
+    label: Other non-current assets
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [OtherAssetsNoncurrent]
+
+  total_assets:
+    label: Total assets
+    statement: BS
+    period: instant
+    unit: USD
+    required: true
+    tags: [Assets]
+
+  accounts_payable:
+    label: Accounts payable
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - AccountsPayableCurrent
+      - AccountsPayableTradeCurrent
+      - AccountsPayableAndAccruedLiabilitiesCurrent
+
+  accrued_liabilities:
+    label: Accrued liabilities
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - AccruedLiabilitiesCurrent
+      - OtherAccruedLiabilitiesCurrent
+
+  short_term_borrowings:
+    label: Short-term borrowings / CP
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - ShortTermBorrowings
+      - CommercialPaper
+
+  current_debt:
+    label: Current portion of long-term debt
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - LongTermDebtCurrent
+      - LongTermDebtAndCapitalLeaseObligationsCurrent
+      - DebtCurrent
+
+  operating_lease_liab_current:
+    label: Operating lease liabilities - current
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [OperatingLeaseLiabilityCurrent]
+
+  total_current_liabilities:
+    label: Total current liabilities
+    statement: BS
+    period: instant
+    unit: USD
+    required: true
+    tags: [LiabilitiesCurrent]
+
+  long_term_debt:
+    label: Long-term debt, non-current
+    statement: BS
+    period: instant
+    unit: USD
+    tags:
+      - LongTermDebtNoncurrent
+      - LongTermDebtAndCapitalLeaseObligations
+      - LongTermDebtAndFinanceLeaseObligationsNoncurrent
+
+  operating_lease_liab_noncurrent:
+    label: Operating lease liabilities - non-current
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [OperatingLeaseLiabilityNoncurrent]
+
+  other_noncurrent_liabilities:
+    label: Other non-current liabilities
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [OtherLiabilitiesNoncurrent]
+
+  common_equity:
+    label: Shareholders' equity (parent)
+    statement: BS
+    period: instant
+    unit: USD
+    required: true
+    tags: [StockholdersEquity]
+
+  nci_equity:
+    label: Noncontrolling interests
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [MinorityInterest]
+
+  total_equity:
+    label: Total equity
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest]
+    derive:
+      formula: {common_equity: 1, nci_equity: 1}
+      optional: [nci_equity]
+
+  total_liabilities_and_equity:
+    label: Total liabilities & equity
+    statement: BS
+    period: instant
+    unit: USD
+    required: true
+    tags: [LiabilitiesAndStockholdersEquity]
+
+  total_liabilities:
+    label: Total liabilities
+    statement: BS
+    period: instant
+    unit: USD
+    tags: [Liabilities]
+    # Many filers (e.g. HD) don't present a total. Fallback includes any temporary/mezzanine equity.
+    derive:
+      formula: {total_liabilities_and_equity: 1, total_equity: -1}
+
+  shares_outstanding_bs:
+    label: Common shares outstanding (BS date)
+    statement: BS
+    period: instant
+    unit: shares
+    tags: [CommonStockSharesOutstanding]
+
+  # ──────────────────────────────── CASH FLOW ────────────────────────────────
+  cf_net_income:
+    label: Net income (CF start)
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [ProfitLoss, NetIncomeLoss]
+
+  da:
+    label: Depreciation & amortization
+    statement: CF
+    period: duration
+    unit: USD
+    required: true
+    tags:
+      - DepreciationDepletionAndAmortization
+      - DepreciationAmortizationAndAccretionNet
+      - DepreciationAndAmortization
+      - Depreciation
+
+  sbc:
+    label: Stock-based compensation
+    statement: CF
+    period: duration
+    unit: USD
+    tags:
+      - ShareBasedCompensation
+      - AllocatedShareBasedCompensationExpense
+
+  deferred_taxes:
+    label: Deferred income taxes
+    statement: CF
+    period: duration
+    unit: USD
+    tags:
+      - DeferredIncomeTaxExpenseBenefit
+      - DeferredIncomeTaxesAndTaxCredits
+
+  cfo:
+    label: Cash from operations
+    statement: CF
+    period: duration
+    unit: USD
+    required: true
+    tags:
+      - NetCashProvidedByUsedInOperatingActivities
+      - NetCashProvidedByUsedInOperatingActivitiesContinuingOperations
+
+  capex:
+    label: Capital expenditures
+    statement: CF
+    period: duration
+    unit: USD
+    sign: -1
+    required: true
+    tags:
+      - PaymentsToAcquirePropertyPlantAndEquipment
+      - PaymentsToAcquireProductiveAssets
+      - PaymentsForCapitalImprovements
+
+  acquisitions:
+    label: Acquisitions, net of cash
+    statement: CF
+    period: duration
+    unit: USD
+    sign: -1
+    tags: [PaymentsToAcquireBusinessesNetOfCashAcquired]
+
+  cfi:
+    label: Cash from investing
+    statement: CF
+    period: duration
+    unit: USD
+    required: true
+    tags:
+      - NetCashProvidedByUsedInInvestingActivities
+      - NetCashProvidedByUsedInInvestingActivitiesContinuingOperations
+
+  debt_issued:
+    label: Debt issued
+    statement: CF
+    period: duration
+    unit: USD
+    tags:
+      - ProceedsFromIssuanceOfLongTermDebt
+      - ProceedsFromIssuanceOfSeniorLongTermDebt
+      - ProceedsFromIssuanceOfDebt
+
+  debt_repaid:
+    label: Debt repaid
+    statement: CF
+    period: duration
+    unit: USD
+    sign: -1
+    tags:
+      - RepaymentsOfLongTermDebt
+      - RepaymentsOfSeniorDebt
+      - RepaymentsOfDebt
+      - RepaymentsOfLongTermDebtAndCapitalSecurities
+
+  buybacks:
+    label: Share repurchases
+    statement: CF
+    period: duration
+    unit: USD
+    sign: -1
+    tags:
+      - PaymentsForRepurchaseOfCommonStock
+      - PaymentsForRepurchaseOfEquity
+
+  dividends_paid:
+    label: Dividends paid
+    statement: CF
+    period: duration
+    unit: USD
+    sign: -1
+    tags:
+      - PaymentsOfDividendsCommonStock
+      - PaymentsOfDividends
+
+  cff:
+    label: Cash from financing
+    statement: CF
+    period: duration
+    unit: USD
+    required: true
+    tags:
+      - NetCashProvidedByUsedInFinancingActivities
+      - NetCashProvidedByUsedInFinancingActivitiesContinuingOperations
+
+  fx_effect:
+    label: FX effect on cash
+    statement: CF
+    period: duration
+    unit: USD
+    tags:
+      - EffectOfExchangeRateOnCashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents
+      - EffectOfExchangeRateOnCashAndCashEquivalents
+
+  net_change_cash:
+    label: Net change in cash
+    statement: CF
+    period: duration
+    unit: USD
+    tags:
+      - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseIncludingExchangeRateEffect
+      - CashAndCashEquivalentsPeriodIncreaseDecrease
+      - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsPeriodIncreaseDecreaseExcludingExchangeRateEffect
+    derive:
+      formula: {cfo: 1, cfi: 1, cff: 1, fx_effect: 1}
+      optional: [fx_effect]
+
+  cash_end_cf:
+    label: Cash at end of period (incl. restricted)
+    statement: CF
+    period: instant
+    unit: USD
+    tags:
+      - CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents
+      - CashAndCashEquivalentsAtCarryingValue
+
+  income_taxes_paid:
+    label: Cash income taxes paid
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncomeTaxesPaidNet, IncomeTaxesPaid]
+
+  interest_paid:
+    label: Cash interest paid
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [InterestPaidNet, InterestPaid]
+
+  # ─────────────────────── SUPPLEMENTAL (derived, always) ───────────────────────
+  ebitda:
+    label: EBITDA (EBIT + D&A)
+    statement: SUPP
+    period: duration
+    unit: USD
+    tags: []
+    derive:
+      formula: {operating_income: 1, da: 1}
+      mode: always
+
+  fcf:
+    label: Free cash flow (CFO - capex)
+    statement: SUPP
+    period: duration
+    unit: USD
+    tags: []
+    derive:
+      formula: {cfo: 1, capex: 1}
+      mode: always
+
+  total_debt:
+    label: Total debt (excl. leases)
+    statement: SUPP
+    period: instant
+    unit: USD
+    tags: []
+    derive:
+      formula: {short_term_borrowings: 1, current_debt: 1, long_term_debt: 1}
+      optional: [short_term_borrowings, current_debt, long_term_debt]
+      mode: always
+
+  total_lease_liabilities:
+    label: Operating lease liabilities (total)
+    statement: SUPP
+    period: instant
+    unit: USD
+    tags: []
+    derive:
+      formula: {operating_lease_liab_current: 1, operating_lease_liab_noncurrent: 1}
+      optional: [operating_lease_liab_current]
+      mode: always
+
+  net_debt:
+    label: Net debt (debt - cash - ST investments)
+    statement: SUPP
+    period: instant
+    unit: USD
+    tags: []
+    derive:
+      formula: {total_debt: 1, cash: -1, short_term_investments: -1}
+      optional: [short_term_investments]
+      mode: always
+
+  net_working_capital:
+    label: Net working capital (op.)
+    statement: SUPP
+    period: instant
+    unit: USD
+    tags: []
+    derive:
+      formula: {receivables: 1, inventory: 1, other_current_assets: 1, accounts_payable: -1, accrued_liabilities: -1}
+      optional: [receivables, inventory, other_current_assets, accrued_liabilities]
+      mode: always

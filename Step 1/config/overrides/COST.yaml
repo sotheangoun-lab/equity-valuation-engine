@@ -1,0 +1,148 @@
+# Costco (COST) overrides
+
+# 1) Costco tags GrossProfit on a net-sales basis (excl. membership fees) in some years.
+#    Never use it; always derive GP = total revenue - merchandise costs.
+exclude_tags:
+  gross_profit: [GrossProfit]
+
+# 2) "Interest income and other, net" uses a Costco extension tag (not in companyfacts).
+#    Back it out of the income statement: pretax - EBIT + interest expense.
+#    Checks: FY2017 62, FY2018 121, FY2019 178 (10-K).
+derive:
+  interest_and_other_net:
+    formula: {pretax_income: 1, operating_income: -1, interest_expense: 1}
+    mode: fallback
+
+prepend_tags:
+  acquisitions: [PaymentsToAcquireBusinessesAndInterestInAffiliates]
+
+extra_items:
+  # --- Operating: adjustments and working capital ---
+  other_noncash:
+    label: "Other non-cash operating activities, net"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [OtherNoncashIncomeExpense]
+    sign: -1
+  deferred_taxes_cf:
+    label: "Deferred income taxes (CF)"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncreaseDecreaseInDeferredIncomeTaxes]
+    sign: -1
+  chg_inventories:
+    label: "Change in merchandise inventories"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncreaseDecreaseInInventories]
+    sign: -1
+  chg_payables:
+    label: "Change in accounts payable"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncreaseDecreaseInAccountsPayable]
+  chg_other_operating:
+    label: "Change in other operating assets and liabilities, net"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncreaseDecreaseInOtherOperatingCapitalNet]
+    sign: -1
+  # --- Investing ---
+  purch_st_investments:
+    label: "Purchases of short-term investments"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [PaymentsToAcquireShortTermInvestments]
+    sign: -1
+  matur_st_investments:
+    label: "Maturities and sales of short-term investments"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [ProceedsFromSaleAndMaturityOfMarketableSecurities]
+  other_investing:
+    label: "Other investing activities, net"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [PaymentsForProceedsFromOtherInvestingActivities]
+    sign: -1
+  # --- Financing ---
+  sbc_tax_withholding:
+    label: "Tax withholdings on stock-based awards"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [PaymentsRelatedToTaxWithholdingForShareBasedCompensation]
+    sign: -1
+  nci_dividends:
+    label: "Dividend to noncontrolling interest"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [PaymentsOfDividendsMinorityInterest]
+    sign: -1
+  nci_acquisition:
+    label: "Acquisition of noncontrolling interest"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [PaymentsToMinorityShareholders]
+    sign: -1
+  other_financing:
+    label: "Other financing activities, net"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [ProceedsFromPaymentsForOtherFinancingActivities]
+  # --- Financing lines added after the split of "other financing" ---
+  chg_bank_payments:
+    label: "Change in bank payments outstanding"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [IncreaseDecreaseInOutstandingChecksFinancingActivities]
+  st_borrowings_proceeds:
+    label: "Proceeds from short-term borrowings"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [ProceedsFromShortTermDebt]
+  st_borrowings_repaid:
+    label: "Repayments of short-term borrowings"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [RepaymentsOfShortTermDebt]
+    sign: -1
+  finance_lease_principal:
+    label: "Finance lease principal payments"
+    statement: CF
+    period: duration
+    unit: USD
+    tags: [FinanceLeasePrincipalPayments]
+    sign: -1
+
+
+manual:
+  other_noncash:
+    2023:
+      value: -495000000
+      source: "COST 10-K FY2023, Consolidated Statements of Cash Flows: impairment of assets and other non-cash operating activities, net = 495 (includes deferred income taxes and the 391 charter-shipping impairment; deferred taxes not shown separately in FY2023)"
+  other_financing:
+    2020:
+      value: -22000000
+      source: "Residual: later 10-Ks show FY2020 other financing 66 combined; bank payments outstanding 137 and finance lease payments (49) tagged separately -> other = 66 - 137 + 49 = (22)"
+    2021:
+      value: 0
+      source: "FY2021 other-financing tag (188) duplicates change in bank payments outstanding (188); combined 10-K figure 162 = 188 + 41 - 67"
+  dps:
+    2020: {value: 2.70, source: "FY2021 10-K, Note 7 Equity: cash dividends declared $2.70/sh in 2020"}
+    2021: {value: 12.98, source: "FY2021 10-K, Note 7 Equity: $12.98/sh incl. $10.00 special"}
+    2022: {value: 3.38, source: "FY2022 10-K, Note 6 Equity: $3.38/sh"}

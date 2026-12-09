@@ -1,0 +1,16 @@
+# SITE overrides (2026-11-30)
+# 1) Redeemable non-controlling interest is mezzanine equity, tagged
+#    TemporaryEquityCarryingAmountAttributableToParent (FY2024 19.4m, FY2025 24.0m; 10-K label
+#    "Redeemable non-controlling interest"). Map it to nci_equity so total equity and the BS tie
+#    include it and Comps adds it to EV. FY2025 NI gap 3.6m = accretion to redemption value
+#    (TemporaryEquityAccretionToRedemptionValue), charged to NI to common - WARN is expected.
+# 2) Depreciation is a company-extension tag (not in companyfacts). D&A = "Amortization of finance
+#    lease right-of-use assets and depreciation" + "Amortization of software and intangible assets"
+#    (FY2025 10-K cash flow statement, accession 0001650729-26-000005).
+prepend_tags:
+  nci_equity: [TemporaryEquityCarryingAmountAttributableToParent]
+manual:
+  da:
+    2023: {value: 127700000, source: "10-K FY2025 CF: 64.1 depreciation & finance-lease ROU + 63.6 software & intangibles"}
+    2024: {value: 139000000, source: "10-K FY2025 CF: 75.3 depreciation & finance-lease ROU + 63.7 software & intangibles"}
+    2025: {value: 140800000, source: "10-K FY2025 CF: 80.7 depreciation & finance-lease ROU + 60.1 software & intangibles"}

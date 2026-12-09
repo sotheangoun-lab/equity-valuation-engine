@@ -1,0 +1,16 @@
+# LOW overrides (2026-11-30)
+# Mexico retail exit (announced Nov 2018): the CF statement reconciles through
+# "Less: Net decrease/increase in cash classified within current assets held for sale"
+# (FY2018 -54, FY2019 +12; Q4 2019 financial statements). Company extension tag -> manual.
+# The QC roll-forward adds other_cash_change.
+extra_items:
+  other_cash_change:
+    label: Change in cash classified as held for sale
+    statement: CF
+    period: duration
+    unit: USD
+    tags: []
+manual:
+  other_cash_change:
+    2018: {value: -54000000, source: "LOW FY2019 Q4 statements: cash classified within assets held for sale (Mexico)"}
+    2019: {value: 12000000, source: "LOW FY2019 Q4 statements: cash classified within assets held for sale (Mexico)"}

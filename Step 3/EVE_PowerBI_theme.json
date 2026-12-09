@@ -1,0 +1,53 @@
+{
+  "name": "EVE House Style",
+  "dataColors": ["#1F3864", "#2F5597", "#8EA9DB", "#A6A6A6", "#70AD47", "#BF8F00", "#C00000", "#7030A0"],
+  "background": "#FFFFFF",
+  "foreground": "#262626",
+  "tableAccent": "#1F3864",
+  "good": "#2E7D32",
+  "neutral": "#BF8F00",
+  "bad": "#C00000",
+  "maximum": "#1F3864",
+  "center": "#D9E1F2",
+  "minimum": "#FFFFFF",
+  "textClasses": {
+    "callout": { "fontSize": 24, "fontFace": "Arial", "color": "#1F3864" },
+    "title": { "fontSize": 11, "fontFace": "Arial", "color": "#1F3864" },
+    "header": { "fontSize": 10, "fontFace": "Arial", "color": "#1F3864" },
+    "label": { "fontSize": 9, "fontFace": "Arial", "color": "#404040" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "title": [{ "show": true, "fontFamily": "Arial", "fontSize": 11, "bold": true, "fontColor": { "solid": { "color": "#1F3864" } } }],
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#D9E1F2" } }, "radius": 4 }],
+        "dropShadow": [{ "show": false }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#F7F9FC" } }, "transparency": 0 }]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "columnHeaders": [{ "fontFamily": "Arial", "fontSize": 9, "bold": true, "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#1F3864" } } }],
+        "values": [{ "fontFamily": "Arial", "fontSize": 9 }]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "columnHeaders": [{ "fontFamily": "Arial", "fontSize": 9, "bold": true, "fontColor": { "solid": { "color": "#FFFFFF" } }, "backColor": { "solid": { "color": "#1F3864" } } }],
+        "rowHeaders": [{ "fontFamily": "Arial", "fontSize": 9 }],
+        "values": [{ "fontFamily": "Arial", "fontSize": 9 }]
+      }
+    },
+    "slicer": {
+      "*": {
+        "items": [{ "fontFamily": "Arial", "textSize": 9 }],
+        "header": [{ "fontFamily": "Arial", "textSize": 9, "fontColor": { "solid": { "color": "#1F3864" } } }]
+      }
+    }
+  }
+}

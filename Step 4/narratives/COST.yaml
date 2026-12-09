@@ -1,0 +1,141 @@
+# EVE Step 4 — narrative for one company.
+# Text only: every number is a {token} filled from the model by eve_report.py
+# (run `python eve_report.py --list-tokens` to see them all). **double asterisks** = bold.
+# Write the qualitative view here; never type a number the model already has.
+
+ticker: COST
+company: Costco Wholesale Corporation
+exchange: NASDAQ
+sector: Consumer Staples · Consumer Staples Merchandise Retail
+analyst: Sothea Nguon, CFA
+report_type: Initiation of coverage
+
+headline: "Great business, priced for a different one — initiate at {rating}, PT {target}"
+
+summary: >-
+  We initiate on Costco at **{rating}** with a 12-month price target of **{target}** ({price_return} price
+  return, {tsr} expected total return incl. {div_yield_ntm} dividend yield). Costco is one of the best
+  operators in global retail, and our model gives it full credit: {roic_lfy} ROIC, EBIT margin rising to
+  {ebit_margin_last} by {fy_last} and a 25% return on new capital in perpetuity. That still supports only
+  {dcf_weighted} per share on a probability-weighted DCF — the share price is {price_to_value} that value.
+
+key_points:
+  - "**The quality is real — and already in our numbers.** Revenue compounded at {rev_cagr_hist} over ten years with ROIC near {roic_lfy}. Our Base case keeps growth at {base_g15} for five years and lets returns on new capital fade only to {base_ronic}, about 3x WACC."
+  - "**The price needs something Costco has never done.** At {price0}, holding everything else at Base, investors need an EBIT margin of {implied_margin} (ten-year best {best_margin}) or revenue growth of {implied_cagr} a year for ten years (history {hist_cagr}). Infinite returns on new capital lift value only to {value_ronic_inf}."
+  - "**Multiples confirm the premium, not the value.** P/E NTM {pe_ntm} vs a peer median of {pe_ntm_med} ({pe_ntm_prem}); across peers, multiples show no relationship with ROIC or growth (R² ≈ 0), so the premium is a scarcity and safety premium, not one the fundamentals price."
+  - "**Bull case still below the price.** Our Bull DCF ({dcf_bull}: {bull_g15} growth, EBIT margin rising to {bull_margin_last}, {bull_ronic} RONIC) is {dcf_bull_up} from here. Consensus target {cons_mean} sits at the price; ours is {tp_vs_cons} below it."
+  - "**Return surplus cash as special dividends, not buybacks.** At {price0} a dollar of buybacks buys {bb_value} of intrinsic value."
+
+thesis_intro: >-
+  Our view is not that Costco is a weaker business than the market thinks. It is that the share price
+  already discounts a stronger business than Costco has ever been, in growth or in margin, for decades.
+  The three pillars below lay out the case; the valuation sections show the arithmetic.
+
+thesis:
+  - title: "1. A low-margin, high-turnover compounder — and the model credits it"
+    body: >-
+      Costco earns its returns on turnover, not margin: EBIT margin stayed between {ebit_margin_min} and
+      {ebit_margin_max} over the last ten fiscal years, while membership fees and negative working capital
+      (payables fund inventory) lift ROIC to {roic_lfy}. Revenue grew at a {rev_cagr_hist} CAGR to {rev_lfy}
+      in {lfy}. Our Base case is generous to that model: revenue growth of {base_g15} for five years fading to {base_g10},
+      a gross margin held at {base_gm}, SG&A held at {base_sga} of revenue, and a terminal RONIC of {ronic} — about
+      three times our {wacc1} WACC — so the terminal value still credits value creation on new stores. That yields
+      {dcf_base} per share. The Bull case raises every value driver and reaches {dcf_bull}.
+  - title: "2. The market price implies a different company"
+    body: >-
+      The reverse DCF turns the question around: what has to be true to justify {price0}? Moving one
+      lever at a time (everything else at Base), the price requires a {fy_last} EBIT margin of
+      {implied_margin} versus {model_margin} in our model and a ten-year best of {best_margin}; or revenue
+      growth of {implied_cagr} a year for ten years versus {model_cagr} in our model and {hist_cagr} over the
+      last ten years; or a WACC of {implied_wacc}, close to the risk-free rate itself. Even if new capital
+      earned an infinite return, value would rise only to {value_ronic_inf}. Combining levers helps but not
+      enough: the least demanding combination on our two-lever grid is {combo_cagr} revenue growth a year for ten years **and** a {combo_margin} EBIT margin. Each
+      +1 pt of margin in every year is worth {margin_value_pt} per share, so the margin debate is the
+      valuation debate.
+  - title: "3. A premium for safety and scarcity, not for fundamentals"
+    body: >-
+      Costco trades at {pe_ntm} calendarized NTM earnings against a peer median of {pe_ntm_med}
+      ({pe_ntm_prem}), at {ev_ebitda_subj} EV/EBITDA ({ev_ebitda_prem}) and {ev_ebit_subj} EV/EBIT
+      ({ev_ebit_prem}). Higher ROIC ({roic_subj} vs {roic_med}) and growth ({rev_growth_subj} vs
+      {rev_growth_med}) are real, but across the peer set neither explains multiples (R² ≈ 0) — only Walmart
+      trades close to Costco. We read the gap as a premium for consistency, defensiveness and index ownership.
+      Such premiums can persist, which is the main risk to our call; it does not change what the cash flows
+      are worth.
+
+valuation_commentary: >-
+  Our 12-month target rolls the probability-weighted DCF value ({blended}) forward one year at the cost
+  of equity ({ke}) and deducts the next-twelve-month dividend ({dps_ntm}, including the special dividend
+  our cash policy implies), rounded to $5. Comps are shown for cross-reference but carry no weight
+  (DCF weight {w_dcf}): peer multiples applied to Costco's earnings give {comps_value} per share — also far
+  below the price, which tells us the gap is not a DCF artefact.
+
+dcf_commentary: >-
+  The DCF discounts free cash flow to the firm from the valuation date ({val_date}) with a stub period and
+  mid-year convention. Stock-based compensation is treated as a cash cost, and operating leases stay inside EBIT
+  (so they are not deducted as debt). The terminal value uses the value-driver formula, NOPAT × (1 − g / RONIC)
+  ÷ (WACC − g), with g = {terminal_g} and RONIC = {ronic}. That makes the reinvestment needed for terminal growth
+  explicit and avoids the Gordon model's implicit assumption that growth is free. The terminal value is {tv_share}
+  of enterprise value and implies {tv_ev_ebitda} terminal EV/EBITDA. At intrinsic value Costco would trade on
+  {iv_pe_fy1} {fy1} P/E, against {mkt_pe_fy1} today.
+
+wacc_commentary: >-
+  Cost of equity uses CAPM: the 10-year Treasury yield ({rf}) at the valuation date, an implied equity risk
+  premium of {erp} and a regression beta of {beta_raw} (60 monthly returns), Blume-adjusted to {beta}. Debt
+  is costed at the risk-free rate plus Costco's market credit spread ({kd_pre} pre-tax). With equity at
+  {w_e} of capital, WACC is {wacc1}. The market-implied WACC of {implied_wacc} would require a beta near 0.1.
+
+comps_commentary: >-
+  Peers: {peer_list} — US mass merchants, warehouse clubs and off-price retailers with 10-K data from the
+  Step 1 pipeline. NTM P/E is our headline multiple because it is calendarized (w × FY1 + (1 − w) × FY2),
+  which removes the seven-month gap between Costco's August fiscal year-end and peers' January year-ends.
+  LFY multiples use 10-K data and exclude operating leases from EV.
+
+scenario_commentary: >-
+  The scenarios differ on the value drivers only (growth, gross margin, SG&A, capex intensity, payout,
+  terminal g and RONIC) and are weighted {weights}. Even the Bull case — {bull_g15} growth fading to {bull_g10}, gross
+  margin rising to {bull_gm10} on membership-fee increases and private-label mix, and SG&A leverage to {bull_sga10} —
+  leaves fair value {dcf_bull_gap} below the share price. The 3 × 3 grid shows the target barely moves across scenarios or cash
+  policies. That is by design: the target is the probability-weighted value, so the scenario changes only the
+  forecast shown, and the cash policy changes only the dividend deducted.
+
+financials_commentary: >-
+  Forecasts are for the live case (Base scenario, {live_policy} cash policy). Revenue reaches {rev_last} by
+  {fy_last} and EBIT margin edges up to {ebit_margin_last}. {fy1} EPS of {eps_fy1} ({eps_fy1_g} y/y)
+  compares with consensus NTM EPS of {eps_cons_ntm}, so near-term estimates are not the issue. The {fy1}
+  DPS of {dps_fy1} includes a catch-up special dividend that brings cash down to the model's minimum-cash floor (the model's payout warning).
+
+cash_policy_commentary: >-
+  Costco's balance sheet carries {net_cash} of net cash. Under an accumulate-cash policy, cash would build to
+  {cash_mult} the operating minimum by {fy_last}. Buybacks at {price0} return only {bb_value} of intrinsic
+  value per dollar spent: they transfer value from continuing to selling holders. Special dividends return
+  the same cash without that transfer, and Costco has paid them before (2012, 2015, 2017, 2020, 2024). Hence
+  our recommendation: **{cp_rec}**. Buybacks give the highest EPS but not the highest value, a reminder that
+  EPS accretion is not value creation when shares trade above intrinsic value.
+
+risks_upside:
+  - "**Persistent scarcity premium.** Defensive, high-quality compounders have held premium multiples for long periods; the 52-week low ({px_52w_low}) is still {low_to_value} our fair value. Our 12-month return assumes convergence that may take far longer."
+  - "**Lower discount rates.** Each {wacc_step} off WACC adds roughly {wacc_step_value} per share (DCF grid). A move toward the market-implied {implied_wacc} would close the gap; we see no basis for that in CAPM."
+  - "**Membership-fee and margin upside.** Fee increases drop straight to gross profit. Each +1 pt of EBIT margin in every forecast year adds {margin_value_pt} per share."
+  - "**International and e-commerce runway.** Growth sustained near the ten-year average ({hist_cagr}) rather than our fade; the Bull case captures this at {dcf_bull}."
+
+risks_downside:
+  - "**Comparable-sales slowdown**: growth of {bear_g15} fading to {bear_g10} as tariffs, wage inflation and consumer pressure bite (Bear case, {dcf_bear})."
+  - "**Price investment** taking gross margin back to {bear_gm}, with SG&A deleverage to {bear_sga} of revenue from wage inflation."
+  - "**Multiple compression without a fundamental trigger**: a rotation out of defensive quality would hit the premium directly."
+
+catalysts:
+  - "Monthly and quarterly comparable-sales and membership renewal data"
+  - "Any membership-fee increase (upside risk to our margin assumptions)"
+  - "Special-dividend or buyback announcements (test of our capital-allocation view)"
+  - "Q1 {fy1} 10-Q: refreshes the balance sheet used in the equity bridge"
+
+reverse_dcf_intro: >-
+  A DCF answers "what is it worth?"; the reverse DCF asks "what must happen to be worth {price0}?". We solve
+  each value lever on its own so that the live DCF equals the share price, holding everything else at the
+  Base case, then move growth and margin together. No single lever gets there within Costco's own history,
+  and the combinations that do require both a step-change in growth and more than a doubling of margin.
+
+bear_view_note: >-
+  Our rating rule is mechanical (BUY at ≥ +15% expected 12-month total return, SELL at ≤ −10%). With the
+  shares at {price_to_value} fair value, the SELL is best read as a valuation call — an underweight against
+  peers — rather than a forecast that the price halves within a year.

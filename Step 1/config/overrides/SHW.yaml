@@ -1,0 +1,60 @@
+# SHW overrides (2026-11-30)
+# No operating-income subtotal from FY2024. The OperatingIncomeLoss tag used up to FY2023
+# (FY2023 4,161.7) is NOT income-statement EBIT (overstated by 400-600m), so derive in all years:
+# EBIT = gross profit - SG&A + other general (expense) income, net - impairment.
+# Check FY2023: 10,758.1 - 7,065.4 - 67.1 - 57.9 = 3,567.7; less interest 417.5, plus interest
+# income 25.2, less other expense 65.5 = pre-tax 3,109.9 (ties). FY2021-23 tie exactly; FY2024-25
+# differ by ~11m = interest income no longer tagged (below EBIT, no effect on EBIT).
+# FY2016-20: other general / impairment partly untagged -> EBIT approximate (not used in comps).
+# D&A: SHW's cash flow shows "Depreciation" and "Amortization of intangible assets" on separate lines;
+# the standard da tag list only finds Depreciation (FY2025 340.3), missing amortization (336.6).
+extra_items:
+  other_general_net:
+    label: Other general (expense) income, net
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+    - OtherOperatingIncomeExpenseNet
+  impairment_charges:
+    label: Impairment charges
+    statement: IS
+    period: duration
+    unit: USD
+    tags:
+    - AssetImpairmentCharges
+  depreciation_ppe:
+    label: Depreciation
+    statement: CF
+    period: duration
+    unit: USD
+    tags:
+    - Depreciation
+  amort_intangibles:
+    label: Amortization of intangible assets
+    statement: CF
+    period: duration
+    unit: USD
+    tags:
+    - AmortizationOfIntangibleAssets
+prepend_tags:
+  interest_expense:
+  - InterestExpenseNonoperating
+derive:
+  operating_income:
+    formula:
+      gross_profit: 1
+      sga: -1
+      other_general_net: 1
+      impairment_charges: -1
+    mode: always
+    optional:
+    - other_general_net
+    - impairment_charges
+  da:
+    formula:
+      depreciation_ppe: 1
+      amort_intangibles: 1
+    mode: always
+    optional:
+    - amort_intangibles

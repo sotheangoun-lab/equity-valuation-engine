@@ -1,0 +1,5 @@
+# TGT overrides — validated against FY2025 10-K (2026-11-30)
+# Short-term investments sit inside 'Cash and cash equivalents' (cash note);
+# the separate tag double counts them.
+exclude_tags:
+  short_term_investments: [ShortTermInvestments]

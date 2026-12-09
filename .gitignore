@@ -1,0 +1,32 @@
+# ---- Python / tooling ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+
+# ---- Office lock / temp files ----
+~$*
+*.tmp
+
+# ---- Step 1: scratch notebook (local paths, personal user agent) ----
+Step 1/run_pipeline.ipynb
+
+# ---- Step 2: keep only the current models ----
+Step 2/COST/EVE_Model_*.xlsx
+Step 2/HD/EVE_Model_HD.xlsx
+Step 2/HD/_build/
+
+# ---- Step 3: superseded dashboard files ----
+Step 3/COST Valuation Dashboard.pbix
+Step 3/Step 3_EVE_Dashboard.pbix
+
+# ---- OS / editors ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/settings.json

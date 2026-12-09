@@ -1,0 +1,12 @@
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.xlsx binary
+*.docx binary
+*.pdf binary
+*.png binary
+*.pbix binary
+*.pbit binary
+*.duckdb binary

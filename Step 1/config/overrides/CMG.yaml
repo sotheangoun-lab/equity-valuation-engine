@@ -1,0 +1,48 @@
+# Chipotle (CMG) overrides
+
+# 1) Restaurant operating costs: four separate lines, no single COGS line.
+extra_items:
+  food_bev_packaging:
+    label: Food, beverage & packaging
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [CostDirectMaterial, FoodAndBeverageCostOfSales]
+  labor:
+    label: Labor
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [CostDirectLabor, CostOfGoodsSoldDirectLabor]
+  occupancy:
+    label: Occupancy
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [OccupancyNet]
+  other_operating_costs:
+    label: Other operating costs
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [OtherCostAndExpenseOperating]
+  preopening_costs:
+    label: Pre-opening costs
+    statement: IS
+    period: duration
+    unit: USD
+    tags: [PreOpeningCosts]
+
+# 2) Cost of revenue = restaurant operating costs (excl. D&A, as CMG presents them)
+derive:
+  cost_of_revenue:
+    formula: {food_bev_packaging: 1, labor: 1, occupancy: 1, other_operating_costs: 1}
+    mode: fallback
+
+# 3) FY2018 income tax tagged with the wrong sign in XBRL (-91.883m).
+#    Pretax 268.436m - tax 91.883m = net income 176.553m (ties to 10-K).
+manual:
+  income_tax:
+    2018:
+      value: 91883000
+      source: "CMG 10-K FY2018, Consolidated Statements of Income: provision for income taxes 91,883 ($000)"

@@ -1,0 +1,35 @@
+# Step 2 — Excel valuation model
+
+One standard Excel model per company: 3-statement forecast, DCF, reverse DCF, trading comps, Bear / Base / Bull scenarios and three cash-return policies. It reads the Step 1 output (`Step 1/output/<TICKER>_financials.xlsx`) through Power Query and writes one long table, `tbl_output`, that feeds the Power BI dashboard (Step 3) and the report generator (Step 4).
+
+| File | What it is |
+|---|---|
+| `Models/EVE_Model_COST_v2.xlsx` | Costco (FYE Aug) — reference model used for the published report |
+| `HD/EVE_Model_HD_v2.xlsx` | Home Depot (FYE Jan) — first company cloned with `new_company.py` |
+| `new_company.py` | Clones the latest working model for a new ticker from a YAML of company inputs |
+| `companies/<TICKER>.yaml` | Record of every company-specific input (peers, market inputs, assumptions, debt maturities) |
+
+## Model map
+
+| Tabs | Purpose |
+|---|---|
+| Cover · Inputs · Market · Beta | Controls (scenario, cash policy), valuation date, live price / consensus / beta queries |
+| Data · Hist_Analysis | Step 1 data by key + fiscal year; 10-year margin, growth and return history |
+| Assumptions · IS · BS · CF · Schedules | Live / Bear / Base / Bull drivers; 10-year forecast with revolver and cash engine |
+| WACC · DCF · RevDCF | CAPM cost of capital; FCFF DCF (mid-year, value-driver terminal value); reverse DCF solvers |
+| Comps · CompsData | Peer multiples (EV/EBITDA, EV/EBIT, P/E LFY and NTM) from the same Step 1 pipeline |
+| Valuation · CaseGrid | Scenario-weighted value, 12-month target and rating; 3 scenarios × 3 cash policies |
+| Checks · Output | ~80 integrity checks rolled into `MasterCheck`; `tbl_output` (1,494 rows) for Power BI and Step 4 |
+
+## Conventions
+- Lookups by item key + fiscal year, never by cell position. USD millions; shares in millions; per-share in USD.
+- Colour code: blue = reported (pipeline), black = formula, green = link to another sheet or query, yellow fill = manual input (the only cells to type into).
+- Iterative calculation on (interest on cash is circular) and calculation set to Automatic so both data tables recalculate.
+
+## Add a company
+```
+python -m evpipe run HD                      # Step 1, from "Step 1"
+cd "Step 2"
+python new_company.py --source "Models\EVE_Model_COST_v2.xlsx" --config companies\HD.yaml --out "HD\EVE_Model_HD_v2.xlsx"
+```
+Then in Excel: point Inputs › SourcePath to your local Step 1 output, **Data › Refresh All → F9 → check Checks → Save**.

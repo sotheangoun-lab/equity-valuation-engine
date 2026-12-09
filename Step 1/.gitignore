@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Pipeline data (regenerated on every run)
+data/*
+!data/.gitkeep
+output/*
+!output/.gitkeep
+
+# Editors / OS
+.vscode/*
+!.vscode/settings.json
+.DS_Store
+~$*.xlsx
+
+# Sample outputs kept in the repo for reviewers
+!output/COST_financials.xlsx
+!output/HD_financials.xlsx

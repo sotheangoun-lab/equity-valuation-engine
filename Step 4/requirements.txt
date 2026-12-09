@@ -1,0 +1,6 @@
+openpyxl>=3.1
+pandas>=2.0
+matplotlib>=3.7
+python-docx>=1.1
+PyYAML>=6.0
+docx2pdf>=0.1.8   # optional: PDF via Microsoft Word on Windows/macOS

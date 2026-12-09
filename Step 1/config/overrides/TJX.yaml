@@ -1,0 +1,7 @@
+# TJX overrides (2026-11-30)
+# No operating-income subtotal from FY2019. EBIT = revenue - cost of sales - SG&A
+# (FY2026: 60,372 - 41,679 - 11,515 = 7,178 = pre-tax 7,299 - net interest income 121).
+derive:
+  operating_income:
+    formula: {revenue: 1, cost_of_revenue: -1, sga: -1}
+    mode: always

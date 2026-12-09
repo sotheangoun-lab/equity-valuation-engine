@@ -1,0 +1,170 @@
+# EVE Step 2 — company config for new_company.py  (Home Depot)
+ticker: HD
+short_name: Home Depot
+company: The Home Depot, Inc.
+source_path: C:\Users\User\OneDrive\Documents\equity-valuation-pipeline\Step 1\output\HD_financials.xlsx
+fye_rule: sunday_nearest_jan31          # FY2025 ended Sun 1 Feb 2026; 53-wk years FY2018, FY2024
+last_fy: 2025
+source_words: [COST, Costco, Kirkland, Taiwan, membership, warehouse, preopening]
+
+peers:                                   # tbl_peers (Comps A6:B13); same set as the Dec-1 HD test
+  - [LOW, "Lowe's"]
+  - [FND, "Floor & Decor"]
+  - [TSCO, "Tractor Supply"]
+  - [SITE, "SiteOne Landscape Supply"]
+  - [BLDR, "Builders FirstSource"]
+  - [SHW, "Sherwin-Williams"]
+
+# Market tab manual inputs: [value, as-of date, source]. Market-wide rows (rf, erp) are kept from the source model.
+market_manual:
+  shares_out: [997.852247, 2026-11-17, "10-Q Q3 FY2025 cover page (dei EntityCommonStockSharesOutstanding), SEC companyfacts"]
+  beta_raw: [null, null, "Fallback only — Beta tab regression is used when ≥ 36 monthly returns"]
+  credit_spread: [0.0075, 2026-11-25, "PLACEHOLDER — verify: HD senior notes YTM vs 10-yr Treasury"]
+  bond_ytm_memo: [null, null, "Optional: an HD senior note YTM (memo)"]
+  credit_rating: ["A (verify)", null, "PLACEHOLDER — verify issuer rating (S&P / Moody's)"]
+
+# Scheduled long-term debt maturities by fiscal year ($m, positive) — XBRL 10-K FY2025
+# (LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo..Five). Year 1 (FY2026E) comes from the BS current portion.
+debt_maturities:
+  2027: 3625
+  2028: 3115
+  2029: 3852
+  2030: 2072
+
+# Company constants on Hist_Analysis (not tagged in XBRL). HD paid no special dividends FY2016–25.
+history_inputs:
+  special_dividends: {}      # $ per share, by FY
+  one_off_charges: {}        # $m pre-tax, by FY
+
+# Scenario drivers: [yrs 1–5, yr 10] (flat to year 5, linear to year 10). Bear/Bull only where the
+# model has an input; other Bear/Bull lines follow Base. Hist refs: Assumptions cols AB–AE (3-yr, 5-yr, min, max).
+assumptions:
+  rev_growth:
+    bear: [0.025, 0.025]
+    base: [0.045, 0.035]
+    bull: [0.065, 0.045]
+    note:
+      bear: "Housing turnover stays near cycle lows; comps flat to +1%, Pro acquisitions annualised"
+      base: "52-wk underlying: 3-yr avg 1.6%, 5-yr 4.7%; FY2025 5.2% incl. SRS/GMS. Modest comps recovery + Pro share gains"
+      bull: "Housing turnover recovery and Pro/SRS cross-sell; close to the 5-yr avg plus GMS"
+  gross_margin:
+    bear: [0.326, 0.326]
+    base: [0.330, 0.330]
+    bull: [0.333, 0.335]
+    note:
+      bear: "Price investment and further lower-margin Pro mix"
+      base: "Below the 10-yr min (33.3%) on purpose: full-year GMS and SRS mix (distribution margins); flagged"
+      bull: "Mix stabilises; supply-chain savings"
+  sga_pct:
+    bear: [0.189, 0.189]
+    base: [0.184, 0.180]
+    bull: [0.180, 0.174]
+    note:
+      bear: "Wage inflation and deleverage on weak sales"
+      base: "FY2025 18.6% (3-yr avg 18.0%); leverage as sales recover"
+      bull: "Operating leverage back toward FY2021–22 levels (16.7–16.8%)"
+  other_op_pct:
+    base: [0.0198, 0.0198]
+    note: "Depreciation & amortization shown in opex (FY2025 2.0%, 3-yr 1.9%), incl. acquired-intangible amortization"
+  tax_rate:
+    base: [0.240, 0.240]
+    note: "Post-TCJA ETR 23.6–24.4% (FY2018–25); 3-yr avg 23.9%"
+  deferred_tax_pct:
+    base: [0, 0]
+    note: "Not separately tagged; nil"
+  nci_pct_ni:
+    base: [0, 0]
+    note: "No NCI"
+  dio:
+    base: [82, 82]
+    note: "3-yr avg 80.6, FY2025 85.8 (GMS inventory); partial normalisation"
+  dso:
+    base: [12, 12]
+    note: "FY2025 12.4, 3-yr 10.5 — Pro receivables (SRS, GMS) keep it above the pre-2024 ~8"
+  dpo:
+    base: [38, 38]
+    note: "3-yr avg 38.4, FY2025 38.2"
+  other_ca_pct_rev:
+    base: [0.010, 0.010]
+    note: "3-yr avg 1.0%"
+  other_cl_pct_rev:
+    base: [0.062, 0.062]
+    note: "3-yr avg 6.3%, FY2025 6.1%"
+  capex_pct_rev:
+    bear: [0.021, 0.019]
+    base: [0.023, 0.021]
+    bull: [0.025, 0.023]
+    note:
+      bear: "Fewer new stores and Pro branches"
+      base: "3-yr avg 2.2%, FY2025 2.2%; new stores and Pro distribution network"
+      bull: "Faster store and Pro branch roll-out"
+  da_pct_open_ppe:
+    base: [0.130, 0.130]
+    note: "FY2025 13.2%, 3-yr avg 12.6% (rising with shorter-lived technology assets)"
+  rou_pct_rev:
+    base: [0.0558, 0.0558]
+    note: "FY2025 5.6%, 3-yr avg 5.4%"
+  op_lease_liab_pct_rev:
+    base: [0.058, 0.058]
+    note: "FY2025 5.8%, 3-yr avg 5.6%"
+  cost_of_debt:
+    base: [0.045, 0.045]
+    note: "Interest ÷ avg debt: 3-yr avg 4.5%, FY2025 4.4%"
+  cash_yield:
+    base: [0.040, 0.030]
+    note: "Historical ratio is distorted (interest & other income on a small cash balance); money-market yield fading"
+  min_cash_days:
+    base: [5, 5]
+    note: "HD runs with low cash plus commercial paper: 3-yr avg 5.3 days, FY2025 3.1"
+  sbc_pct_rev:
+    base: [0.003, 0.003]
+    note: "3-yr avg 0.28%, FY2025 0.32%"
+  sbc_wh_pct_sbc:
+    base: [0, 0]
+    note: "Withholdings not tagged separately (inside other financing); nil"
+  regular_div_payout:
+    bear: [0.62, 0.60]
+    base: [0.60, 0.55]
+    bull: [0.55, 0.50]
+    note:
+      bear: "DPS sticky on lower EPS"
+      base: "FY2024–25 60–65% on depressed EPS; drifting back toward ~55% as earnings grow"
+      bull: "Payout normalises faster as EPS recovers"
+  buyback_pct_ni:
+    bear: [0.10, 0.25]
+    base: [0.20, 0.40]
+    bull: [0.30, 0.45]
+    note:
+      bear: "Deleveraging takes longer"
+      base: "Nil in FY2025 (paydown after SRS/GMS); resumes and rises toward the 5-yr avg (37%)"
+      bull: "Faster return to pre-acquisition buybacks"
+  terminal_g:
+    bear: 0.025
+    base: 0.030
+    bull: 0.035
+    note:
+      bear: "Below nominal GDP"
+      base: "≈ nominal GDP"
+      bull: "Above nominal GDP: share gains continue"
+  ronic:
+    base: 0.20
+    bull: 0.30
+    note:
+      base: "Below today's ROIC (diluted by acquisition goodwill); still well above WACC"
+      bull: "Moat intact; near pre-acquisition returns"
+
+formula_text_replace:
+  " (Costco precedent: 2012, 2015, 2017, 2020, 2024)": ""
+
+cells:
+  "DCF!F50": "=\"BS FY\"&LastHistFY&\" (\"&TEXT(INDEX(data_pe,MATCH(\"total_assets|\"&LastHistFY,data_k,0)),\"d mmm yyyy\")&\") — latest filed balance sheet\""
+  "Checks!C69": "=\"Bridge uses the FY\"&LastHistFY&\" balance sheet (\"&TEXT(INDEX(data_pe,MATCH(\"total_assets|\"&LastHistFY,data_k,0)),\"d mmm yyyy\")&\"); update with the next 10-Q when filed\""
+  "Checks!C24": "CFF − sum of financing lines (≤ rounding)"
+  "WACC!B15": "  memo: senior note YTM (Market tab)"
+  "WACC!E13": "Market tab ← bond YTMs vs Treasuries"
+  "Market!H11": "PLACEHOLDER — verify: HD senior notes YTM vs 10-yr Treasury"
+  "IS!D12": "Forecast: held at last actual % revenue"
+  "IS!D13": "Forecast: revenue × other_op_pct"
+  "BS!D19": "Forecast: held flat (includes goodwill and intangibles — total assets built by change, so no double count)"
+  "Schedules!D49": "Negative. Year 1 = BS current portion; years 2–5 from the 10-K maturity table (XBRL); later years refinanced (RefiSwitch)"
+  "Schedules!D214": "Must be 0. The comparison excludes the revolver"
