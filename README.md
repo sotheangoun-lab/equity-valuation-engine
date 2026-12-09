@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/sotheangoun-lab/equity-valuation-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/sotheangoun-lab/equity-valuation-engine/actions/workflows/tests.yml)
 
+🌐 **Project website: [sotheangoun-lab.github.io/equity-valuation-engine](https://sotheangoun-lab.github.io/equity-valuation-engine/)**
+
 A reusable, end-to-end equity research system built only on public data. Any US-listed company goes through the same four steps — **data → model → dashboard → report** — so every valuation uses the same definitions, the same checks and the same house style, and every number traces back to a 10-K filing.
 
 ```

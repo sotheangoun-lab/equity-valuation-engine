@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equity Valuation Engine | Sothea Nguon, CFA</title>
+<meta name="author" content="Sothea Nguon">
+<meta name="description" content="A reusable equity research system on public data: SEC EDGAR Python pipeline, Excel DCF model, Power BI dashboard and an automated sell-side style initiation report. Sample: Costco (COST).">
+<link rel="canonical" href="https://sotheangoun-lab.github.io/equity-valuation-engine/">
+<meta name="theme-color" content="#0b2e75">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Equity Valuation Engine — from 10-K filings to an investment report">
+<meta property="og:description" content="Python + DuckDB pipeline on SEC EDGAR, Excel 3-statement / DCF / reverse DCF model, Power BI dashboard and automated initiation report. Sample: Costco, SELL, PT $485.">
+<meta property="og:url" content="https://sotheangoun-lab.github.io/equity-valuation-engine/">
+<meta property="og:image" content="https://sotheangoun-lab.github.io/equity-valuation-engine/assets/dashboard.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--navy:#0b2e75;--navy2:#1F3864;--blue:#2F5597;--light:#8EA9DB;--gold:#BF8F00;--red:#C00000;--ink:#1d2330;--muted:#5b6475;--line:#e3e7ef;--bg:#f6f8fb;--card:#fff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.6;font-size:16px}
+a{color:var(--blue)}
+img{max-width:100%;display:block}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+/* nav */
+header.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
+.brand{font-weight:700;color:var(--navy);text-decoration:none;white-space:nowrap}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;margin-left:18px}
+nav a:hover{color:var(--navy)}
+@media (max-width:860px){nav a:not(.gh){display:none}}
+/* hero */
+.hero{background:linear-gradient(135deg,#0b2e75 0%,#1F3864 55%,#2F5597 100%);color:#fff;padding:80px 0 64px}
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12px;opacity:.8;margin:0 0 12px}
+.hero h1{font-size:clamp(32px,5vw,50px);line-height:1.12;margin:0 0 18px;max-width:880px}
+.hero p.lead{font-size:18px;max-width:760px;opacity:.92;margin:0 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:44px}
+.btn{display:inline-block;padding:11px 20px;border-radius:8px;font-weight:600;text-decoration:none;font-size:15px}
+.btn.primary{background:#fff;color:var(--navy)}
+.btn.ghost{border:1px solid rgba(255,255,255,.6);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:18px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{font-size:13px;opacity:.85}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+/* sections */
+section{padding:72px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--bg)}
+.num{color:var(--gold);font-weight:700;letter-spacing:.08em;font-size:13px}
+h2{font-size:30px;margin:6px 0 14px;color:var(--navy2)}
+h3{margin:0 0 8px;font-size:18px;color:var(--navy2)}
+.intro{max-width:800px;color:var(--muted);margin:0 0 32px}
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:900px){.g3,.g4{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:620px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
+.card .tag{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.06em}
+.card p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.card code,li code{background:#eef2f9;padding:1px 6px;border-radius:4px;font-size:13px}
+figure{margin:0}
+figure.shot{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 6px 24px rgba(11,46,117,.07)}
+figcaption{font-size:13px;color:var(--muted);padding:10px 6px 2px}
+/* verdict */
+.verdict{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start}
+@media (max-width:860px){.verdict{grid-template-columns:1fr}}
+.rating{background:var(--navy);color:#fff;border-radius:12px;padding:24px}
+.rating .r{font-size:44px;font-weight:800;color:#ffb3b3;line-height:1}
+.rating table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+.rating td{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+.rating td:last-child{text-align:right;font-weight:600}
+.finding .big{font-size:28px;font-weight:800;color:var(--navy)}
+/* flow */
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.flow .box{flex:1 1 150px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:14px}
+.flow .box b{display:block;color:var(--navy2);font-size:15px}
+.flow .box span{font-size:13px;color:var(--muted)}
+.flow .arrow{align-self:center;color:var(--light);font-size:22px}
+@media (max-width:900px){.flow .arrow{display:none}}
+ol.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+ol.steps li{counter-increment:s;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px 16px 64px;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:18px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:grid;place-items:center}
+ul.kw{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+ul.kw li{background:#eef2f9;color:var(--navy2);border-radius:999px;padding:3px 10px;font-size:13px}
+.cs{border-left:4px solid var(--gold)}
+.cs .lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.cs .ch{color:var(--red)}.cs .so{color:#2e7d32;margin-top:10px}
+.note{font-size:13px;color:var(--muted);margin-top:18px}
+footer{background:var(--navy2);color:#cfd8ea;padding:36px 0;font-size:14px}
+footer a{color:#fff;text-decoration:none;margin-right:16px}
+</style>
+</head>
+<body id="top">
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top">Equity Valuation Engine</a>
+  <nav>
+    <a href="#project">Project</a><a href="#dashboard">Dashboard</a><a href="#report">Report</a><a href="#architecture">Architecture</a><a href="#skills">Skills</a><a href="#challenges">Challenges</a>
+    <a class="gh" href="https://github.com/sotheangoun-lab/equity-valuation-engine">GitHub ↗</a>
+  </nav>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Portfolio project · Equity research · Sothea Nguon, CFA</p>
+  <h1>From 10-K filings to a sell-side initiation report — one repeatable system</h1>
+  <p class="lead">A Python pipeline turns SEC EDGAR XBRL data into a standardized, source-traced dataset. A standard Excel model values the company (3-statement, DCF, reverse DCF, comps, scenarios), Power BI presents it, and a second Python program writes the investment report from the saved model — no number typed by hand.</p>
+  <div class="btns">
+    <a class="btn primary" href="assets/COST_EVE_Report_20261208.pdf">Read the Costco report (PDF)</a>
+    <a class="btn ghost" href="https://github.com/sotheangoun-lab/equity-valuation-engine">View code on GitHub</a>
+    <a class="btn ghost" href="#architecture">Explore architecture</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>15</b><span>companies through the pipeline, 0 QC failures</span></div>
+    <div class="stat"><b>10 yrs</b><span>of 10-K history per company, every number traced to its filing</span></div>
+    <div class="stat"><b>~80</b><span>integrity checks in the model; 22 automated tests on the pipeline</span></div>
+    <div class="stat"><b>11 pages</b><span>initiation report generated from the model in one command</span></div>
+  </div>
+</div></div>
+
+<section id="project"><div class="wrap">
+  <div class="num">01 · PROJECT STORY</div>
+  <h2>Why build an engine instead of a spreadsheet</h2>
+  <p class="intro">Valuing one company by hand is a week of copying numbers from filings, and the next company starts from zero. EVE separates what is the same for every company (data definitions, model logic, checks, layout) from what is specific to one (a YAML file of overrides, assumptions and the written view). A new company becomes a configuration task, and every output follows the same house style.</p>
+  <div class="grid g4">
+    <div class="card"><div class="tag">Step 1 · Data</div><h3>Python pipeline</h3><p>SEC company facts → ~80 standard line items, split-adjusted, with price and the 10-yr Treasury from FRED. Stored in DuckDB with tag, accession number and EDGAR link.</p></div>
+    <div class="card"><div class="tag">Step 2 · Model</div><h3>Excel valuation</h3><p>10-year 3-statement forecast, CAPM WACC, FCFF DCF, reverse DCF, peer comps, Bear / Base / Bull × three cash-return policies.</p></div>
+    <div class="card"><div class="tag">Step 3 · Dashboard</div><h3>Power BI</h3><p>One template reads every saved model. Company, scenario and cash-policy slicers on every page.</p></div>
+    <div class="card"><div class="tag">Step 4 · Report</div><h3>Automated write-up</h3><p>Word + PDF initiation report. Prose lives in YAML and cites numbers by token, so text and model can never disagree.</p></div>
+  </div>
+</div></section>
+
+<section id="dashboard" class="alt"><div class="wrap">
+  <div class="num">02 · DASHBOARD DEMONSTRATION</div>
+  <h2>Every scenario and cash policy on one screen</h2>
+  <p class="intro">The model exports one long table (1,494 rows for Costco: history, forecasts for all nine scenario × policy cases, valuation, comps). Power BI reads it for any company in the models folder.</p>
+  <figure class="shot"><a href="assets/dashboard.png"><img src="assets/dashboard.png" alt="Power BI valuation page for Costco: 12-month target by scenario and cash policy, cost of capital, FY2036E EPS and ROE by cash policy, consensus range"></a>
+    <figcaption>Valuation page — target and rating for each scenario × cash policy, cost-of-capital inputs, FY2036E EPS and ROE by cash policy, and the Street range.</figcaption></figure>
+  <div class="grid g3" style="margin-top:20px">
+    <figure class="shot"><img src="assets/scenarios.png" alt="Scenario values chart"><figcaption>DCF value by scenario vs. price.</figcaption></figure>
+    <figure class="shot"><img src="assets/pe_ntm.png" alt="P/E NTM versus peers"><figcaption>P/E NTM: Costco vs. six peers.</figcaption></figure>
+    <figure class="shot"><img src="assets/ev_ebit_roic.png" alt="EV/EBIT versus ROIC scatter"><figcaption>EV/EBIT vs. ROIC across the peer set.</figcaption></figure>
+  </div>
+  <p class="note">The Power BI file is in the repo (<code>Step 3/</code>); the dashboard is shown here as images because Power BI Desktop files cannot run in a browser.</p>
+</div></section>
+
+<section id="report"><div class="wrap">
+  <div class="num">03 · WHAT THE VALUATION SHOWS</div>
+  <h2>Costco: great business, priced for a different one</h2>
+  <div class="verdict">
+    <div>
+      <p class="intro" style="margin-bottom:20px">Initiation of coverage, 8 December 2026, priced at the 25 Nov 2026 close. The model gives Costco full credit for its quality — 44% ROIC and a 25% return on new capital in perpetuity — and still finds the share price at 2.3× fair value.</p>
+      <div class="grid g2">
+        <div class="card finding"><div class="big">9.2%</div><p>EBIT margin the price requires (holding everything else at Base). Costco's ten-year best is 3.85%.</p></div>
+        <div class="card finding"><div class="big">46.5× vs 23.2×</div><p>P/E NTM vs. peer median. Across peers, multiples show no relationship with ROIC or growth (R² ≈ 0): a scarcity premium.</p></div>
+        <div class="card finding"><div class="big">$691</div><p>Bull-case DCF (9.0% growth, margin to 5.0%, 40% RONIC) — still 36% below the share price.</p></div>
+        <div class="card finding"><div class="big">$0.44</div><p>Intrinsic value bought per $1 of buybacks at today's price, so the model recommends special dividends.</p></div>
+      </div>
+    </div>
+    <div class="rating">
+      <div style="font-size:13px;opacity:.8">Costco Wholesale (NASDAQ: COST)</div>
+      <div class="r">SELL</div>
+      <table>
+        <tr><td>Price (25 Nov 2026)</td><td>$1,086.81</td></tr>
+        <tr><td>12-month price target</td><td>$485</td></tr>
+        <tr><td>Expected total return</td><td>−52%</td></tr>
+        <tr><td>DCF, probability-weighted</td><td>$476</td></tr>
+        <tr><td>Bear / Base / Bull</td><td>$296 / $458 / $691</td></tr>
+        <tr><td>WACC / terminal g</td><td>8.7% / 3.0%</td></tr>
+        <tr><td>Price-implied WACC</td><td>5.4%</td></tr>
+      </table>
+      <p style="font-size:12px;opacity:.75;margin:14px 0 0">Mechanical rating rule: BUY ≥ +15%, SELL ≤ −10% expected 12-month total return.</p>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:28px">
+    <figure class="shot"><a href="assets/COST_EVE_Report_20261208.pdf"><img src="assets/cost_report_p-01.png" alt="Report page 1"></a><figcaption>Page 1 — summary, rating box, key financials.</figcaption></figure>
+    <figure class="shot"><a href="assets/COST_EVE_Report_20261208.pdf"><img src="assets/cost_report_p-02.png" alt="Report page 2"></a><figcaption>Page 2 — thesis and reverse DCF.</figcaption></figure>
+    <figure class="shot"><a href="assets/COST_EVE_Report_20261208.pdf"><img src="assets/cost_report_p-03.png" alt="Report page 3"></a><figcaption>Page 3 — target derivation and football field.</figcaption></figure>
+  </div>
+  <figure class="shot" style="margin-top:20px"><img src="assets/football.png" alt="Football field chart of value per share"><figcaption>Football field — value per share by method vs. the 52-week range and Street targets.</figcaption></figure>
+</div></section>
+
+<section id="architecture" class="alt"><div class="wrap">
+  <div class="num">04 · TECHNICAL ARCHITECTURE</div>
+  <h2>One data contract from filing to report</h2>
+  <p class="intro">Each step reads the previous step's output by item key and fiscal year — never by cell position — so the same files work for an August year-end (Costco) and a January year-end (Home Depot).</p>
+  <div class="flow">
+    <div class="box"><b>Public sources</b><span>SEC EDGAR XBRL 10-K · FRED DGS10 · Yahoo Finance</span></div><div class="arrow">→</div>
+    <div class="box"><b>Python pipeline</b><span><code>evpipe</code>: map tags, fiscal calendar, splits, QC</span></div><div class="arrow">→</div>
+    <div class="box"><b>DuckDB + Excel data file</b><span>Every value with tag, accession, EDGAR link</span></div><div class="arrow">→</div>
+    <div class="box"><b>Excel model</b><span>Power Query in; forecast, DCF, comps, checks</span></div><div class="arrow">→</div>
+    <div class="box"><b><code>tbl_output</code></b><span>One long table: history, 9 cases, valuation</span></div><div class="arrow">→</div>
+    <div class="box"><b>Power BI · Python report</b><span>Dashboard and Word/PDF initiation report</span></div>
+  </div>
+</div></section>
+
+<section id="method"><div class="wrap">
+  <div class="num">05 · METHODOLOGY</div>
+  <h2>How a company is valued</h2>
+  <ol class="steps">
+    <li><b>Extract and standardize.</b> Annual 10-K facts mapped to standard items; company quirks fixed in a YAML override that cites the 10-K line. QC: balance sheet balances, cash flow ties to the change in cash, EPS recomputes.</li>
+    <li><b>Analyse history.</b> Ten years of growth, margins, working capital, capex intensity and ROIC set the anchors for every assumption.</li>
+    <li><b>Forecast.</b> Ten-year 3-statement model with revolver and cash engine; Bear / Base / Bull drivers; three policies for surplus cash (accumulate, special dividends, buybacks).</li>
+    <li><b>Value.</b> CAPM WACC; FCFF DCF with mid-year discounting and a value-driver terminal value (growth and RONIC); reverse DCF solving for what the price implies; peer comps on EV/EBITDA, EV/EBIT and calendarized P/E NTM.</li>
+    <li><b>Conclude and publish.</b> Probability-weighted value rolled forward at the cost of equity less dividends gives the 12-month target; a mechanical rating rule; dashboard and report built from the saved, checked model.</li>
+  </ol>
+</div></section>
+
+<section id="skills" class="alt"><div class="wrap">
+  <div class="num">06 · TECHNOLOGY STACK</div>
+  <h2>Skills used</h2>
+  <div class="grid g4">
+    <div class="card"><h3>Data engineering</h3><ul class="kw"><li>Python</li><li>pandas</li><li>DuckDB</li><li>SEC XBRL API</li><li>FRED</li><li>YAML config</li><li>pytest</li><li>GitHub Actions</li></ul></div>
+    <div class="card"><h3>Financial modelling</h3><ul class="kw"><li>Excel</li><li>Power Query</li><li>3-statement model</li><li>Data tables</li><li>Scenario analysis</li><li>Integrity checks</li></ul></div>
+    <div class="card"><h3>Business intelligence</h3><ul class="kw"><li>Power BI</li><li>DAX</li><li>M language</li><li>Data modelling</li><li>Custom theme</li></ul></div>
+    <div class="card"><h3>Valuation &amp; research</h3><ul class="kw"><li>FCFF DCF</li><li>Reverse DCF</li><li>CAPM / WACC</li><li>Trading comps</li><li>Capital allocation</li><li>python-docx</li><li>matplotlib</li></ul></div>
+  </div>
+</div></section>
+
+<section id="challenges"><div class="wrap">
+  <div class="num">07 · CHALLENGES &amp; SOLUTIONS</div>
+  <h2>What public data gets wrong, and how the engine handles it</h2>
+  <div class="grid g2">
+    <div class="card cs"><div class="lab ch">Challenge</div><p>Fiscal-year labels in XBRL are inconsistent: 52/53-week years, January year-ends named by start or end year, older filings using a different convention. TJX and Kroger came out with missing years.</p>
+      <div class="lab so">Solution</div><p>Label each year from its period-end date with one offset per company taken from the latest 10-K; covered by unit tests. All 15 companies now have consecutive years.</p></div>
+    <div class="card cs"><div class="lab ch">Challenge</div><p>A tag being present does not make it right: Sherwin-Williams' operating-income tag overstated EBIT by $400–600m; TJX reports no operating-income subtotal at all.</p>
+      <div class="lab so">Solution</div><p>Derive EBIT from components and require it to tie to pre-tax income; every override records the 10-K line it reconciles to.</p></div>
+    <div class="card cs"><div class="lab ch">Challenge</div><p>Restated filings regroup small cash-flow lines, so tags from different filing years can double count (Costco "other financing").</p>
+      <div class="lab so">Solution</div><p>Line-by-line mapping with cited manual values; Costco's cash-flow statement ties to the 10-K with zero investing residual in every year.</p></div>
+    <div class="card cs"><div class="lab ch">Challenge</div><p>Keeping a 20-tab model, a dashboard and a written report consistent as the model changes.</p>
+      <div class="lab so">Solution</div><p>One output table feeds both the dashboard and the report; report prose cites numbers by token, and the generator stops if the model's master check fails.</p></div>
+  </div>
+</div></section>
+
+<section id="outcome" class="alt"><div class="wrap">
+  <div class="num">08 · PROJECT OUTCOME</div>
+  <h2>A research workflow that scales to the next company</h2>
+  <p class="intro">Costco is fully published; Home Depot has been modelled from the same template with only a YAML file of company inputs; thirteen peers run cleanly through the pipeline. Everything — code, model, dashboard and report — is in the repository.</p>
+  <div class="btns">
+    <a class="btn primary" style="background:var(--navy);color:#fff" href="assets/COST_EVE_Report_20261208.pdf">Costco report (PDF)</a>
+    <a class="btn primary" style="background:#fff;border:1px solid var(--line)" href="https://github.com/sotheangoun-lab/equity-valuation-engine/blob/main/Step%202/Models/EVE_Model_COST_v2.xlsx">Excel model</a>
+    <a class="btn primary" style="background:#fff;border:1px solid var(--line)" href="https://github.com/sotheangoun-lab/equity-valuation-engine">Source code</a>
+  </div>
+  <p class="note">Independent portfolio project built on public data (SEC EDGAR, FRED, Yahoo Finance). Not investment advice.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <p style="margin:0 0 10px"><b style="color:#fff">Sothea Nguon, CFA</b> — former securities regulator (SERC, Cambodia), MBA candidate.</p>
+  <a href="#project">Project</a><a href="#dashboard">Dashboard</a><a href="#report">Report</a><a href="#architecture">Architecture</a>
+  <a href="https://github.com/sotheangoun-lab">GitHub</a><a href="https://sotheangoun-lab.github.io/Investment-Analytics-Platform/">Investment Analytics Platform</a><a href="#top">Back to top ↑</a>
+</div></footer>
+</body>
+</html>
