@@ -6,7 +6,10 @@ One command turns a saved EVE model into a standard ~11-page initiation report (
 cd "Step 4"
 pip install -r requirements.txt
 python eve_report.py --model "..\Step 2\Models\EVE_Model_COST_v2.xlsx" --date 2026-12-08
+python eve_report.py --model "..\Step 2\Models\EVE_Model_HD_v2.xlsx" --date 2026-12-08
 ```
+
+Published: [Costco — SELL, PT $485](reports/COST/COST_EVE_Report_20261208.pdf) · [Home Depot — SELL, PT $285](reports/HD/HD_EVE_Report_20261208.pdf). Conventions: [CONVENTIONS.md](CONVENTIONS.md).
 
 Output: `reports\<TICKER>\<TICKER>_EVE_Report_<yyyymmdd>.docx` (+ `.pdf` via Word/docx2pdf or LibreOffice; `--no-pdf` to skip).
 
