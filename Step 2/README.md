@@ -5,9 +5,10 @@ One standard Excel model per company: 3-statement forecast, DCF, reverse DCF, tr
 | File | What it is |
 |---|---|
 | `Models/EVE_Model_COST_v2.xlsx` | Costco (FYE Aug) — reference model used for the published report |
-| `HD/EVE_Model_HD_v2.xlsx` | Home Depot (FYE Jan) — first company cloned with `new_company.py` |
+| `Models/EVE_Model_HD_v2.xlsx` | Home Depot (FYE Jan) — first company cloned with `new_company.py` |
 | `new_company.py` | Clones the latest working model for a new ticker from a YAML of company inputs |
 | `companies/<TICKER>.yaml` | Record of every company-specific input (peers, market inputs, assumptions, debt maturities) |
+| `guides/` | [Model conventions](guides/model-conventions.md) · [Market data, consensus and beta](guides/market-and-beta.md) (Power Query code) · [Peer comps](guides/peer-comps.md) (peer selection, queries, method) |
 
 ## Model map
 
@@ -30,6 +31,6 @@ One standard Excel model per company: 3-statement forecast, DCF, reverse DCF, tr
 ```
 python -m evpipe run HD                      # Step 1, from "Step 1"
 cd "Step 2"
-python new_company.py --source "Models\EVE_Model_COST_v2.xlsx" --config companies\HD.yaml --out "HD\EVE_Model_HD_v2.xlsx"
+python new_company.py --source "Models\EVE_Model_COST_v2.xlsx" --config companies\HD.yaml --out "Models\EVE_Model_HD_v2.xlsx"
 ```
 Then in Excel: point Inputs › SourcePath to your local Step 1 output, **Data › Refresh All → F9 → check Checks → Save**.

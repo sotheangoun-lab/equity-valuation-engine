@@ -16,7 +16,8 @@ venv/
 Step 1/run_pipeline.ipynb
 
 # ---- Step 2: keep only the current models ----
-Step 2/COST/EVE_Model_*.xlsx
+# build notes and intermediate COST versions (published guides: Step 2/guides)
+Step 2/COST/
 Step 2/HD/EVE_Model_HD.xlsx
 Step 2/HD/_build/
 
