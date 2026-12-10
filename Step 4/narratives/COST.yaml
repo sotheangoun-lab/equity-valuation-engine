@@ -94,9 +94,9 @@ scenario_commentary: >-
   The scenarios differ on the value drivers only (growth, gross margin, SG&A, capex intensity, payout,
   terminal g and RONIC) and are weighted {weights}. Even the Bull case — {bull_g15} growth fading to {bull_g10}, gross
   margin rising to {bull_gm10} on membership-fee increases and private-label mix, and SG&A leverage to {bull_sga10} —
-  leaves fair value {dcf_bull_gap} below the share price. The 3 × 3 grid shows the target barely moves across scenarios or cash
-  policies. That is by design: the target is the probability-weighted value, so the scenario changes only the
-  forecast shown, and the cash policy changes only the dividend deducted.
+  leaves fair value {dcf_bull_gap} below the share price. The scenarios move the forecast and the DCF value, not the
+  12-month target: the target is the probability-weighted value, and the cash policy changes only the dividend
+  deducted.
 
 financials_commentary: >-
   Forecasts are for the live case (Base scenario, {live_policy} cash policy). Revenue reaches {rev_last} by

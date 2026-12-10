@@ -155,7 +155,7 @@ def pe_ntm_bars(comps, path, w=3.35, h=2.6):
     return _save(fig, path)
 
 
-def ebit_roic_scatter(comps, path, w=3.35, h=2.6):
+def ebit_roic_scatter(comps, path, w=3.35, h=2.6, r2=None):
     d = comps[comps.role != "Peer median"]
     med = comps[comps.role == "Peer median"].ev_ebit.iloc[0]
     fig, ax = plt.subplots(figsize=(w, h))
@@ -170,7 +170,7 @@ def ebit_roic_scatter(comps, path, w=3.35, h=2.6):
     ax.xaxis.set_major_formatter(pct_fmt)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0f}x"))
     ax.set_xlabel("ROIC (financing basis)")
-    ax.set_title("EV/EBIT LFY vs ROIC — no fit (R² ≈ 0)")
+    ax.set_title("EV/EBIT LFY vs ROIC" + (f" — R² {r2:.2f}" if isinstance(r2, (int, float)) else ""))
     ax.set_xlim(0, d.roic.max() * 1.12)
     return _save(fig, path)
 

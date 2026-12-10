@@ -30,3 +30,10 @@ Thumbs.db
 desktop.ini
 .vscode/*
 !.vscode/settings.json
+
+# ---- Step 2/HD: working copies (current model is Step 2/Models; config is Step 2/companies/HD.yaml) ----
+Step 2/HD/EVE_Model_*.xlsx
+Step 2/HD/HD.yaml
+Step 2/HD/new_company.py
+# ---- Step 3: raw export name (copied to EVE_Dashboard_Template.pbit) ----
+Step 3/Step 3_EVE_Dashboard.pbit

@@ -1,0 +1,136 @@
+# EVE Step 4 — narrative for one company.
+# Text only: every number is a {token} filled from the model by eve_report.py
+# (run `python eve_report.py --list-tokens` to see them all). **double asterisks** = bold.
+
+ticker: HD
+company: The Home Depot, Inc.
+exchange: NYSE
+sector: Consumer Discretionary · Home Improvement Retail
+analyst: Sothea Nguon, CFA
+report_type: Initiation of coverage
+
+headline: "A fair business at a full price — initiate at {rating}, PT {target}"
+
+summary: >-
+  We initiate on Home Depot at **{rating}** with a 12-month price target of **{target}** ({price_return} price
+  return, {tsr} expected total return incl. {div_yield_ntm} dividend yield). Home Depot remains the scale leader
+  in US home improvement and is building a second engine in Pro distribution through the SRS and GMS
+  acquisitions. But the deals have diluted margins and returns, growth has stalled with housing turnover, and the
+  shares price in a recovery our model does not assume: the probability-weighted DCF is {dcf_weighted}, and the
+  share price is {price_to_value} that value. This is a lower-conviction call than a pure valuation gap would
+  suggest — our Bull case sits above the price.
+
+key_points:
+  - "**Margins have reset lower.** EBIT margin fell from a ten-year best of {ebit_margin_max} to {ebit_margin_lfy} in {lfy} as lower-margin Pro distribution (SRS, GMS) entered the mix and comparable sales stalled. Our Base case holds it near {model_margin} through {fy_last}."
+  - "**The price needs a recovery, not a miracle.** Holding everything else at Base, {price0} needs an EBIT margin of {implied_margin} (ten-year best {best_margin}) or revenue growth of {implied_cagr} a year (history {hist_cagr}). Combined, about {combo_cagr} growth and a {combo_margin} margin would do — demanding but not out of reach."
+  - "**Cheap on P/E, expensive on EV.** P/E NTM {pe_ntm} sits close to the peer median of {pe_ntm_med} ({pe_ntm_prem}), but EV/EBITDA is {ev_ebitda_subj} against {ev_ebitda_med} ({ev_ebitda_prem}): {net_cash} of net debt after the acquisitions makes the equity look cheaper than the enterprise."
+  - "**Scenario spread is wide.** Bear {dcf_bear} / Base {dcf_base} / Bull {dcf_bull} (weights {weights}). The Bull case — housing recovery and Pro cross-sell — is {dcf_bull_up} from here; the rating rests on the Base and Bear cases."
+  - "**Street is more constructive.** Consensus target {cons_mean} ({cons_n} analysts); ours is {tp_vs_cons} below it. Near-term EPS is not the debate: our {fy1} EPS of {eps_fy1} is in line with consensus NTM EPS of {eps_cons_ntm}."
+
+thesis_intro: >-
+  Home Depot is a high-quality franchise, and our view is not that the business is broken. It is that the market
+  is valuing it on mid-cycle margins and growth that the last three years have not delivered, while the Pro
+  acquisitions have added debt and lower-margin revenue. Our three pillars follow; the valuation sections show the
+  arithmetic.
+
+thesis:
+  - title: "1. A scale leader whose returns have come down"
+    body: >-
+      Revenue compounded at {rev_cagr_hist} over ten years to {rev_lfy} in {lfy}, with operating ROIC near
+      {roic_lfy}. But EBIT margin has slipped from {ebit_margin_max} to {ebit_margin_lfy}: comparable sales flattened
+      as housing turnover fell, and the SRS and GMS distribution businesses carry lower gross margins. Our Base case
+      assumes revenue growth of {base_g15} for five years, fading to {base_g10} (including the acquired businesses),
+      a gross margin of {base_gm} and SG&A leverage from {base_sga} to {base_sga10} of revenue. That yields {dcf_base}
+      per share at a {wacc1} WACC, with new capital earning {ronic} in the terminal value.
+  - title: "2. The price discounts a margin recovery"
+    body: >-
+      The reverse DCF asks what has to be true at {price0}. One lever at a time, the price needs a {fy_last} EBIT
+      margin of {implied_margin} versus {model_margin} in our model and a ten-year best of {best_margin}; or revenue
+      growth of {implied_cagr} a year versus {model_cagr} in our model and {hist_cagr} historically; or a WACC of
+      {implied_wacc}. Unlike our Costco initiation, no lever is absurd on its own — the least demanding combination on our
+      grid is {combo_cagr} growth with a {combo_margin} margin. The question is whether a housing recovery delivers
+      that while the Pro businesses are integrated. Each +1 pt of margin in every year is worth {margin_value_pt}
+      per share, so margin is the swing factor.
+  - title: "3. A balance-sheet story behind the multiples"
+    body: >-
+      On calendarized NTM earnings Home Depot trades at {pe_ntm}, close to the peer median of {pe_ntm_med}. The
+      gap opens on enterprise value: {ev_ebitda_subj} EV/EBITDA versus {ev_ebitda_med} and {ev_ebit_subj} EV/EBIT
+      versus {ev_ebit_med}, because the acquisitions were debt-funded ({net_cash} net debt at {lfy}). Higher ROIC
+      ({roic_subj} vs {roic_med} on a financing basis) supports some premium, but across the peer set neither ROIC
+      nor growth explains the multiples ({r2_text}). The P/E median is also flattered by cyclically depressed
+      earnings at several peers, so we put more weight on EV multiples and the DCF.
+
+valuation_commentary: >-
+  Our 12-month target rolls the probability-weighted DCF value ({blended}) forward one year at the cost of equity
+  ({ke}) and deducts the next-twelve-month dividend ({dps_ntm}, including the special dividend that the model's
+  {live_policy} cash policy implies), rounded to $5. Comps carry no weight (DCF weight {w_dcf}); peer multiples
+  applied to Home Depot's earnings give {comps_value} per share, also below the price.
+
+dcf_commentary: >-
+  The DCF discounts free cash flow to the firm from the valuation date ({val_date}) with a stub period and mid-year
+  convention; {fy1} is a short stub because Home Depot's fiscal year ends in late January. Stock-based
+  compensation is treated as a cash cost and operating leases stay inside EBIT. The terminal value uses the
+  value-driver formula, NOPAT × (1 − g / RONIC) ÷ (WACC − g), with g = {terminal_g} and RONIC = {ronic}; it is
+  {tv_share} of enterprise value and implies {tv_ev_ebitda} terminal EV/EBITDA. At intrinsic value Home Depot
+  would trade on {iv_pe_fy1} {fy1} P/E, against {mkt_pe_fy1} today.
+
+wacc_commentary: >-
+  Cost of equity uses CAPM: the 10-year Treasury yield ({rf}), an implied equity risk premium of {erp} and a
+  60-month regression beta of {beta_raw}, Blume-adjusted to {beta}. Debt is costed at the risk-free rate plus the
+  Single-A corporate spread (Home Depot is rated {credit_rating} by Morningstar DBRS), {kd_pre} pre-tax. With equity
+  at {w_e} of capital at market value, WACC is {wacc1}. The market-implied WACC of {implied_wacc} would need a much
+  lower beta than the regression supports.
+
+reverse_dcf_intro: >-
+  The reverse DCF solves each value lever so that the live DCF equals {price0}, holding everything else at the Base
+  case, then moves growth and margin together. For Home Depot the answer is less extreme than for many quality
+  compounders: the price is consistent with a margin recovery toward the ten-year range plus growth near the
+  historical average. Our SELL is therefore a view that this recovery is not the base case, not that it is
+  impossible.
+
+comps_commentary: >-
+  Peers: {peer_list} — home improvement, specialty building products and distribution, with 10-K data from the
+  Step 1 pipeline. NTM P/E is calendarized (w × FY1 + (1 − w) × FY2) so January and December year-ends compare on
+  the same twelve months. LFY multiples use 10-K data and exclude operating leases from EV.
+
+scenario_commentary: >-
+  The scenarios differ on the value drivers only and are weighted {weights}. Bear: housing turnover stays depressed
+  ({bear_g15} growth), price investment takes gross margin to {bear_gm} and SG&A deleverages to {bear_sga}; RONIC
+  falls to WACC. Bull: a housing recovery and Pro cross-sell lift growth to {bull_g15} fading to {bull_g10}, gross
+  margin to {bull_gm10} and SG&A leverage to {bull_sga10}, taking EBIT margin to {bull_margin_last} by {fy_last}
+  — {dcf_bull}, {dcf_bull_up} versus the price. The target moves only through the dividend deducted.
+
+financials_commentary: >-
+  Forecasts are for the live case (Base scenario, {live_policy} cash policy). Revenue reaches {rev_last} by
+  {fy_last} with EBIT margin edging up to {ebit_margin_last}. {fy1} EPS of {eps_fy1} ({eps_fy1_g} y/y) is in line
+  with consensus NTM EPS of {eps_cons_ntm}. Debt is held flat (maturities refinanced), so leverage falls as EBITDA
+  grows, and cash above the operating minimum is returned under the cash policy.
+
+cash_policy_commentary: >-
+  Home Depot ends {lfy} with {net_cash} of net debt after the SRS and GMS acquisitions, and buybacks were paused in
+  {lfy}. Our model returns cash above the operating minimum under one of three policies. Buybacks at {price0}
+  return only {bb_value} of intrinsic value per dollar, so the model's recommendation is **{cp_rec}**; in practice
+  Home Depot has signalled debt reduction first, which the model does not test (debt is held flat). Buybacks
+  deliver the highest EPS but not the highest value while the shares trade above intrinsic value.
+
+risks_upside:
+  - "**Housing recovery.** A rebound in existing-home turnover and remodelling would lift comparable sales and margins together; the Bull case ({dcf_bull}) is above the price."
+  - "**Pro integration upside.** Cross-selling SRS and GMS to Home Depot's Pro customers could restore margin faster than we assume. Each +1 pt of EBIT margin in every year adds {margin_value_pt} per share."
+  - "**Lower discount rates.** Each {wacc_step} off WACC adds roughly {wacc_step_value} per share (DCF grid)."
+  - "**Valuation support.** The shares traded as low as {px_52w_low} in the last year — about {low_to_value} our fair value — so downside to our value may meet buyers."
+
+risks_downside:
+  - "**Prolonged housing downturn**: growth of {bear_g15} with price investment taking gross margin to {bear_gm} (Bear case, {dcf_bear})."
+  - "**Integration and mix**: Pro distribution margins stay structurally lower, and SG&A deleverages to {bear_sga}."
+  - "**Leverage**: a slower path to deleveraging would delay the return of buybacks."
+
+catalysts:
+  - "Quarterly comparable sales and housing-turnover data"
+  - "Pro segment margins as SRS and GMS integrate"
+  - "Capital-allocation updates: timing of buyback resumption and debt reduction"
+  - "{fy1} 10-K (early next year): first full year with GMS; refreshes the balance sheet used in the equity bridge"
+
+bear_view_note: >-
+  Our rating rule is mechanical (BUY at ≥ +15% expected 12-month total return, SELL at ≤ −10%). At {tsr} the
+  rating is SELL, but with the Bull case above the price and P/E in line with peers, we see this as a moderate
+  valuation call rather than a high-conviction short.

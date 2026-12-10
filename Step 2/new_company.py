@@ -227,6 +227,13 @@ def make_year_agnostic(book: Book, lfy: int, skip_notes: set):
                 if f:
                     set_formula(c, f, string_result=True)
                     n += 1
+    # Output: labels (col E) that spell a fiscal year
+    for c in list(book.cells("Output")):
+        if c.get("r").startswith("E") and (book.text(c) or ""):
+            f = year_formula(book.text(c), lfy)
+            if f:
+                set_formula(c, f, string_result=True)
+                n += 1
     # CaseGrid: FY constants and keys
     for c in list(book.cells("CaseGrid")):
         ref = c.get("r")
@@ -302,7 +309,10 @@ def apply_config(book: Book, cfg: dict, lfy_new: int):
     for c in book.cells("Market"):
         if c.get("r").startswith("A") and book.text(c):
             keys[book.text(c)] = int(c.get("r")[1:])
-    for k, spec in (cfg.get("market_manual") or {}).items():
+    mm = dict(cfg.get("market_manual") or {})
+    # the source company's manual share price must never survive as the new company's fallback
+    mm.setdefault("share_price", [None, None, "Manual fallback — enter the close at ValDate if the live price fails"])
+    for k, spec in mm.items():
         r = keys[k]
         val, asof, src = spec
         set_value(book.cell("Market", f"F{r}"), val)
@@ -406,6 +416,22 @@ def clear_company_notes(book: Book, words, skip: set, lfy_src: int):
     return n
 
 
+def replace_labels(book: Book, cfg: dict):
+    """Constant labels that name the source company: {old: new}, any sheet. Runs before the
+    year transform, so labels that also contain years are still plain text here."""
+    treps = cfg.get("text_replace") or {}
+    if treps:
+        for sh in book.sheet_file:
+            if sh in ("Data", "CompsData", "Beta"):
+                continue
+            for c in book.cells(sh):
+                t = book.text(c)
+                if t and any(o in t for o in treps):
+                    for o, n_ in treps.items():
+                        t = t.replace(o, n_)
+                    set_text(c, t)
+
+
 # ======================================================================== 3. caches
 def clear_range(book, sheet, c1, r1, c2, r2):
     for c in list(book.cells(sheet)):
@@ -420,7 +446,12 @@ def write_table(book, sheet, top_left, rows):
     row0 = int(re.sub(r"[A-Z]", "", top_left))
     for i, r in enumerate(rows):
         for j, v in enumerate(r):
-            c = book.cell(sheet, f"{get_column_letter(col0 + j)}{row0 + i}")
+            ref = f"{get_column_letter(col0 + j)}{row0 + i}"
+            c = book.cell(sheet, ref)
+            if c.get("s") is None and row0 + i > 2:
+                above = book.cell(sheet, f"{get_column_letter(col0 + j)}{row0 + i - 1}", create=False)
+                if above is not None and above.get("s"):
+                    c.set("s", above.get("s"))
             if v is None or (isinstance(v, float) and v != v):
                 _clear(c)
             else:
@@ -476,9 +507,8 @@ def copy_caches(book: Book, src):
         if len(vals) <= 1 or vals[0][0] is None:
             continue  # nothing cached (e.g. a query the older model did not have)
         write_table(book, sheet, a, vals)
-        # never shrink a query table: Excel keeps the shrunken size on refresh (HD qMarket, 2026-12-08)
-        if len(vals) - 1 > r2 - r1:
-            resize_table(book, sheet, a, len(vals) - 1)
+        # Table refs are left as in the source: resized query tables were dropped by Excel on open
+        # (PD_Data, qCompsData) or kept their small size on refresh (qMarket) — HD build, 2026-12-08.
 
 
 # ======================================================================== 4. finish
@@ -527,13 +557,13 @@ def main(argv=None):
     c9 = book.cell("Inputs", "C9").find("m:v", N)
     lfy_src = int(float(c9.text)) if c9 is not None else int(cfg["source_last_fy"])
     skip = {tuple(r.split("!")) for r in (cfg.get("cells") or {})}
+    replace_labels(book, cfg)
     n_notes = clear_company_notes(book, cfg.get("source_words", []), skip, lfy_src)
     n_year = make_year_agnostic(book, lfy_src, skip)
     if a.data_csv:
         rows = load_data_csv(a.data_csv)
         clear_range(book, "Data", 1, 2, 5, 5000)
         write_table(book, "Data", "A2", rows)
-        resize_table(book, "Data", "A1", len(rows))
         lfy_new = max(r[1] for r in rows)
     else:
         lfy_new = int(cfg["last_fy"])

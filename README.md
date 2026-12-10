@@ -26,7 +26,13 @@ A reusable, end-to-end equity research system built only on public data. Any US-
 
 📄 [Full report (PDF)](Step%204/reports/COST/COST_EVE_Report_20261208.pdf) · 📊 [Excel model](Step%202/Models/EVE_Model_COST_v2.xlsx) · 🧾 [Step 1 data file](Step%201/output/COST_financials.xlsx)
 
-**Power BI dashboard** — one template for every company; scenario (Bear / Base / Bull) and cash-policy slicers on every page.
+## Second company — Home Depot (HD), same template
+
+**SELL, 12-month target $285** (price $361.26 on 25 Nov 2026; −18% expected total return). Probability-weighted DCF $273/share (Bear / Base / Bull $168 / $271 / $383; WACC 8.4%). A moderate valuation call: the price needs a margin recovery (16.5% EBIT margin vs a ten-year best of 15.27%) or 7.7% growth a year, and the Bull case sits above the price. Built from the Costco model by `new_company.py` and one YAML file of company inputs (`Step 2/companies/HD.yaml`).
+
+📄 [Full report (PDF)](Step%204/reports/HD/HD_EVE_Report_20261208.pdf) · 📊 [Excel model](Step%202/Models/EVE_Model_HD_v2.xlsx)
+
+**Power BI dashboard** — one template for every company (COST and HD in the same file); company, scenario (Bear / Base / Bull) and cash-policy slicers on every page. One rated target per cash policy; scenarios are shown as DCF values.
 
 ![COST valuation page of the Power BI dashboard](docs/img/dashboard.png)
 
@@ -45,9 +51,9 @@ A reusable, end-to-end equity research system built only on public data. Any US-
 | Step | Tools | What it does | Key files |
 |---|---|---|---|
 | [1. Data pipeline](Step%201/) | Python, DuckDB, pytest | Pulls SEC XBRL company facts (10-K, 10-K/A), maps tags to ~80 standard line items, fixes fiscal-year labels, restates for splits, adds price and FRED rates, runs QC (balance sheet balances, cash-flow ties, EPS recompute). Company quirks live in YAML overrides, each tied to a 10-K line. | `src/evpipe/`, `config/line_items.yaml`, `config/overrides/` |
-| [2. Excel model](Step%202/) | Excel, Power Query | 10-year 3-statement forecast with revolver and cash engine; CAPM WACC; FCFF DCF with value-driver terminal value; reverse DCF; peer comps (EV/EBITDA, EV/EBIT, P/E NTM); Bear / Base / Bull × three cash-return policies; ~80 integrity checks. | `Models/EVE_Model_COST_v2.xlsx`, `new_company.py` |
+| [2. Excel model](Step%202/) | Excel, Power Query | 10-year 3-statement forecast with revolver and cash engine; CAPM WACC; FCFF DCF with value-driver terminal value; reverse DCF; peer comps (EV/EBITDA, EV/EBIT, P/E NTM); Bear / Base / Bull × three cash-return policies; ~80 integrity checks. | `Models/EVE_Model_COST_v2.xlsx`, `Models/EVE_Model_HD_v2.xlsx`, `new_company.py`, `companies/*.yaml` |
 | [3. Dashboard](Step%203/) | Power BI, DAX | One template reads every saved model; company, scenario and cash-policy slicers; pages for overview, financials, valuation, comps and audit trail. | `EVE_Dashboard.pbix`, `EVE_Dashboard_Template.pbit`, `*.dax`, `*.pq` |
-| [4. Report](Step%204/) | Python, python-docx, matplotlib | Builds a sell-side style initiation report from the saved model. Prose lives in YAML and refers to numbers only by `{token}`, so no number is ever typed by hand. | `eve_report.py`, `narratives/COST.yaml` |
+| [4. Report](Step%204/) | Python, python-docx, matplotlib | Builds a sell-side style initiation report from the saved model. Prose lives in YAML and refers to numbers only by `{token}`, so no number is ever typed by hand. | `eve_report.py`, `narratives/COST.yaml`, `narratives/HD.yaml` |
 
 ## Design principles
 - **Traceable:** every historical number keeps its XBRL tag, accession number and EDGAR link; every report table carries a source line.

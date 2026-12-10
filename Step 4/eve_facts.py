@@ -135,7 +135,9 @@ def build_facts(m: Model) -> dict:
     add("mkt_ev", D.k("mkt_ev", "E"), bn(D.k("mkt_ev", "E")), "DCF §5")
     add("mkt_cap", W.k("e_mv"), bn(W.k("e_mv")), "WACC (price × diluted shares)")
     add("shares_dil", W.k("shares_dil"), f"{W.k('shares_dil'):,.1f}m", "WACC")
-    add("net_cash", D.k("cash", "E") + D.k("debt", "E"), bn(D.k("cash", "E") + D.k("debt", "E"), 1), "DCF §4")
+    nc = D.k("cash", "E") + D.k("debt", "E")
+    add("net_cash", nc, bn(abs(nc), 1), "DCF §4")
+    add("net_cash_label", None, "Net cash" if nc >= 0 else "Net debt", "DCF §4")
     add("mkt_ev_ebitda_fy1", D.k("mkt_ev_ebitda", "E"), mult(D.k("mkt_ev_ebitda", "E")), "DCF §5")
     add("mkt_pe_fy1", D.k("mkt_pe", "E"), mult(D.k("mkt_pe", "E")), "DCF §5")
     add("iv_pe_fy1", D.k("mult_pe", "E"), mult(D.k("mult_pe", "E")), "DCF §5")
@@ -150,7 +152,7 @@ def build_facts(m: Model) -> dict:
     add("best_margin", R.k("rd_margin", "F"), pct(R.k("rd_margin", "F"), 2), "RevDCF §2 anchor")
     add("implied_cagr", m.val("implied_rev_cagr"), pct(m.val("implied_rev_cagr"), 1), "RevDCF §2")
     add("model_cagr", R.k("rd_cagr", "C"), pct(R.k("rd_cagr", "C"), 1), "RevDCF §2")
-    add("hist_cagr", R.k("rd_cagr", "F"), pct(R.k("rd_cagr", "F"), 1), "RevDCF §2 anchor (FY2017–26)")
+    add("hist_cagr", R.k("rd_cagr", "F"), pct(R.k("rd_cagr", "F"), 1), f"RevDCF §2 anchor (last ten fiscal years to FY{lfy})")
     add("value_ronic_inf", m.val("value_ronic_inf"), usd(m.val("value_ronic_inf")), "RevDCF §2")
     add("margin_value_pt", R.k("rd_margin_sens", "C"), usd(R.k("rd_margin_sens", "C")), "RevDCF §4")
     add("rd_ev_mult", R.k("rd_ev", "E"), mult(R.k("rd_ev", "E")), "RevDCF §1")
@@ -258,6 +260,30 @@ def build_facts(m: Model) -> dict:
     step = abs(sg["wacc"][1] - sg["wacc"][0])
     add("wacc_step", step, f"{step * 100:.1f} pt", "DCF §6")
     add("wacc_step_value", (dn, up), f"${min(up, dn):.0f}–{max(up, dn):.0f}", "DCF §6")
+
+    # ---- comps regressions (Comps rows reg_roic / reg_growth: slope C, R² E)
+    Cs = m.s("Comps")
+    for key, nm in [("reg_roic", "roic"), ("reg_growth", "growth")]:
+        r2 = Cs.k(key, "E")
+        add(f"r2_{nm}", r2, f"{r2:.2f}" if isinstance(r2, (int, float)) else "n/m", f"Comps {key}")
+    r2s = [F["r2_roic"].value, F["r2_growth"].value]
+    r2max = max(x for x in r2s if isinstance(x, (int, float))) if any(isinstance(x, (int, float)) for x in r2s) else None
+    add("r2_text", r2max, ("R² " + " / ".join(F[f"r2_{n}"].text for n in ("roic", "growth")) + " (ROIC / growth)"),
+        "Comps §regression")
+    add("reg_meaningful", r2max is not None and r2max >= 0.30, "", "Comps (threshold R² 0.30)")
+
+    # ---- fiscal calendar (IS row 6 period ends, Assumptions row 8 weeks)
+    IS = m.s("IS")
+    yc = IS.fy_columns(3)
+    ends = [IS.v(6, yc[y]) for y in hist if hasattr(IS.v(6, yc[y]), "strftime")]
+    months = [d.strftime("%b") for d in ends]
+    fm = max(set(months), key=months.count) if months else ""
+    add("fye_month", fm, fm, "IS row 6 (most common period-end month)")
+    A8 = m.s("Assumptions")
+    ac = A8.fy_columns(3)
+    long_years = [y for y in sorted(ac) if A8.v(8, ac[y]) == 53]
+    add("weeks53", long_years, ", ".join(f"FY{y}{'E' if y > lfy else ''}" for y in long_years) or "none",
+        "Assumptions row 8")
 
     # ---- checks
     add("warnings_n", m.val("warnings"), f"{m.val('warnings'):.0f}", "Checks")

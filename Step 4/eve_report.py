@@ -126,7 +126,7 @@ class Report:
                                       len(self.hist) - 1, P / "fcff.png", **sm)
         comps = m.comps()
         self.c["pe"] = ch.pe_ntm_bars(comps, P / "pe_ntm.png")
-        self.c["sc"] = ch.ebit_roic_scatter(comps, P / "ev_ebit_roic.png")
+        self.c["sc"] = ch.ebit_roic_scatter(comps, P / "ev_ebit_roic.png", r2=F["r2_roic"].value)
         V = m.s("Valuation")
         r_eps, r_roe = V.row_of("cp_eps"), V.row_of("cp_roe")
         names = [V.v(V.row_of("cp_eps") - 1, c) for c in "CDE"]
@@ -178,7 +178,7 @@ class Report:
                         ("Price / fair value", F["price_to_value"].text)])
         para(right, "Market data", 8.5, NAVY, True, before=6, after=1)
         self.kv(right, [("Market cap", F["mkt_cap"].text), ("Enterprise value", F["mkt_ev"].text),
-                        ("Net cash (FY" + str(self.hist[-1]) + ")", F["net_cash"].text),
+                        (F["net_cash_label"].text + " (FY" + str(self.hist[-1]) + ")", F["net_cash"].text),
                         ("Diluted shares", F["shares_dil"].text),
                         ("52-week range", f"{F['px_52w_low']} – {F['px_52w_high']}"),
                         ("P/E NTM / peers", f"{F['pe_ntm']} / {F['pe_ntm_med']}"),
@@ -210,7 +210,7 @@ class Report:
         m, F = self.m, self.F
         yrs = self.hist[-3:] + self.fcst[:3]
         price = F["price"].value
-        hdr = ["$m / FYE Aug"] + [f"FY{y}{'A' if y in self.hist else 'E'}" for y in yrs]
+        hdr = [f"$m / FYE {F['fye_month']}"] + [f"FY{y}{'A' if y in self.hist else 'E'}" for y in yrs]
 
         def row(label, fn):
             return [label] + [fn(y) for y in yrs]
@@ -283,7 +283,8 @@ class Report:
         source(doc, self.src_main)
         heading(doc, "Football field — value per share", 2)
         image(doc, self.c["ff"], 6.9)
-        source(doc, "EVE model, Valuation §4. Comps bars: peer 25th–75th percentile multiples × Costco "
+        source(doc, "EVE model, Valuation §4. Comps bars: peer 25th–75th percentile multiples × "
+                    f"{self.m.ticker} "
                     f"{F['lfy']} metrics. DCF sensitivity: WACC ±1 pt × terminal g ±1 pt. White tick = point "
                     "estimate.")
         heading(doc, "Scenario values", 2)
@@ -448,20 +449,33 @@ class Report:
         left, right = layout_grid(doc, [3.45, 3.55])
         image(left, self.c["scen"], 3.35)
         drop_leading_empty(left)
-        para(right, "12-month target and total return — scenario × cash policy", 8.5, NAVY, True, after=2)
+        para(right, "12-month target, total return and rating by cash policy", 8.5, NAVY, True, after=2)
         pols = self.cp_names
-        rows = []
-        for c in ["Bear", "Base", "Bull"]:
-            rows.append([c] + [f"{usd(m.grid('target_price', c, p))} ({pct(m.grid('exp_total_return', c, p), 0, sign=True)})"
-                               for p in pols])
-        table(right, ["Scenario"] + [p.replace(" cash", "").replace("Special dividends", "Special div.")
-                                     .replace("Extra buybacks", "Buybacks") for p in pols], rows,
-              [0.8, 0.9, 0.9, 0.9], size=7.2)
-        para(right, "The target moves only through the dividend deducted (the special dividend lowers the "
-                    "target but not the total return); the scenario changes the forecast, not the "
-                    "probability-weighted value.", 7.5, GREY_TXT, italic=True, before=3)
+        live = "Base"  # published target = live Base case (save the model on Base)
+        g = m.out[(m.out.section == "case_grid") & (m.out.case == live)]
+
+        def cell(metric, p, text=False):
+            d = g[(g.metric == metric) & (g.cash_policy == p)]
+            if d.empty:
+                return "–"
+            return str(d["text"].iloc[0]) if text else float(d["value"].iloc[0])
+
+        rec = F["cp_rec"].text.lower()
+        short = [p.replace(" cash", "").replace("Special dividends", "Special div.")
+                 .replace("Extra buybacks", "Buybacks") for p in pols]
+        rows = [["12-month target"] + [usd(cell("target_price", p)) for p in pols],
+                ["Total return"] + [pct(cell("exp_total_return", p), 0, sign=True) for p in pols],
+                ["Rating"] + [cell("rating", p, text=True) for p in pols]]
+        hdr = [""] + [f"{s} ★" if p.lower() == rec else s for p, s in zip(pols, short)]
+        table(right, hdr, rows, [1.0, 0.85, 0.85, 0.85], size=7.2)
+        para(right, "One rated target: blended value × (1 + kₑ) − next-12-month DPS. The blended value is "
+                    "already probability-weighted across Bear / Base / Bull, so the scenario does not move "
+                    "the target; the cash policy moves it only through the dividend deducted (a special "
+                    "dividend lowers the target, not the total return). Scenario ranges are in the chart "
+                    "and the Scenario values table. ★ = recommended policy.",
+             7.5, GREY_TXT, italic=True, before=3)
         drop_leading_empty(right)
-        source(doc, "EVE model, Valuation §1–2 and CaseGrid (nine cases recalculated with an Excel data table).")
+        source(doc, "EVE model, Valuation §3 and CaseGrid §2 (live Base case; cash policies from Schedules §9).")
 
     # -------------------------------------------------------------- comps
     def comps(self):
@@ -487,8 +501,14 @@ class Report:
         image(right, self.c["sc"], 3.4)
         drop_leading_empty(left)
         drop_leading_empty(right)
-        source(doc, "EVE model, Comps. Peer regressions of multiples on ROIC and growth are not meaningful "
-                    "(R² ≈ 0), so no trend line is drawn and the premium is reported, not regression-adjusted.")
+        if F["reg_meaningful"].value:
+            note = (f"EVE model, Comps. Peer regressions of EV/EBIT on ROIC and growth: {F['r2_text']}; see the "
+                    "model's Comps §regression for the fitted multiple.")
+        else:
+            note = (f"EVE model, Comps. Peer regressions of EV/EBIT on ROIC and growth are not meaningful "
+                    f"({F['r2_text']}, below the 0.30 threshold), so no trend line is drawn and the premium is "
+                    "reported, not regression-adjusted.")
+        source(doc, note)
 
     # -------------------------------------------------------------- financials
     def financials(self):
@@ -547,15 +567,15 @@ class Report:
         table(doc, hdr, rows, [1.6] + [0.6] * len(yrs), size=6.8, section_rows=tuple(sect),
               italic_rows=tuple(ital), bold_rows=tuple(bold), zebra=False)
         source(doc, f"SEC EDGAR 10-K via the Step 1 pipeline (A); EVE model (E), {F['live_case']} case, "
-                    f"{F['live_policy'].text.lower()} cash policy. Fiscal years end on the Sunday nearest 31 August; "
-                    "FY2023 and FY2028E are 53-week years.")
+                    f"{F['live_policy'].text.lower()} cash policy. Fiscal years end in {F['fye_month']} (52/53-week "
+                    f"calendar); 53-week years: {F['weeks53']}.")
 
     # -------------------------------------------------------------- capital allocation
     def capital_allocation(self):
         F, doc, m = self.F, self.doc, self.m
         V = m.s("Valuation")
         page_break(doc)
-        heading(doc, "Capital allocation: return surplus cash as special dividends")
+        heading(doc, f"Capital allocation: recommended policy — {F['cp_rec'].text.lower()}")
         para(doc, self.N["cash_policy_commentary"], align="justify")
         r = {k: V.row_of(k) for k in ["cp_eps", "cp_returned", "cp_cash", "cp_shares", "cp_roe"]}
         rows = [["Diluted EPS " + F["fy_last"].text + " ($)"] + [f"{V.v(r['cp_eps'], c):.2f}" for c in "CDE"],
@@ -602,8 +622,8 @@ class Report:
                 infos.append(r)
         para(doc, f"Master check **{C.k('MASTER CHECK', 'B')}**: {n_hard_ok} of {n_hard} hard checks pass "
                   f"(historical integrity of the 10-K data, three-statement balance, DCF and comps mechanics, "
-                  f"Power BI feed). {len(warns)} soft warnings are open and explained below; they do not affect "
-                  "the master check.")
+                  f"Power BI feed). {len(warns)} soft warning{'s are' if len(warns) != 1 else ' is'} open and explained "
+                  f"below; {'they do' if len(warns) != 1 else 'it does'} not affect the master check.")
         expl = {
             "warn_assump_flags": self._flag_text(),
             "warn_payout": (f"Expected: under the {F['live_policy'].text.lower()} policy, {F['fy1']} pays out the cash "

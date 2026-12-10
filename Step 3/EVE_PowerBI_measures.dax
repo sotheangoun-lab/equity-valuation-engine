@@ -1,5 +1,11 @@
 // =====================================================================================
-// EVE — Step 3 Power BI template · measures · v3.3 (2026-12-07) — matches EVE_Dashboard.pbix
+// EVE — Step 3 Power BI template · measures · v3.4 (2026-12-09) — matches EVE_Dashboard.pbix / EVE_Dashboard_Template.pbit
+// v3.4: second company (HD). Added: FF Axis Min / Max (Valuation range x-axis via fx), Final FY Label,
+//       EPS / ROE Policy Title (chart titles via fx), RevDCF Subtitle, EBIT Margin Final Year (Live),
+//       Revenue CAGR Forecast (Live). Changed: Audit Value ("x" units 2 dp below 10x), Status Line,
+//       Recommended Cash Policy, Comps premiums / headline / bar colour. Removed: Recommended Cash Policy Short.
+//       Valuation page matrix: one row per cash policy (scenario filter = Base, slicer interaction None).
+//       110 measures in total, regenerated from the exported .pbit.
 // v3.3: Model & sources page — Audit Value added (formats fValuation[value] by unit code);
 //       Status Line rewritten: ignores row selections / visual filters on fValuation and adds the
 //       file's saved time. 103 measures in total.
@@ -162,10 +168,7 @@ MEASURE '_Measures'[Consensus EPS NTM] = CALCULATE ( MAX ( fValuation[value] ), 
 MEASURE '_Measures'[PE NTM] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "pe_ntm" )
 MEASURE '_Measures'[PE NTM Peer Median] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "pe_ntm_peer_median" )
 MEASURE '_Measures'[PE NTM Premium] =
-    VAR s = [PE NTM]
-    VAR m = [PE NTM Peer Median]
-    RETURN DIVIDE ( s - m, m )
-
+    DIVIDE ( [PE NTM], [PE NTM Peer Median] ) - 1
 // ---------- Football field ---------------------------------------------------------------
 MEASURE '_Measures'[FF Low] = SUM ( fFootball[low] )
 MEASURE '_Measures'[FF Width] = SUM ( fFootball[width] )
@@ -174,9 +177,7 @@ MEASURE '_Measures'[FF Point] = SUM ( fFootball[point] )
 
 // ---------- Comps ------------------------------------------------------------------------
 MEASURE '_Measures'[Comps Bar Color] =
-    SWITCH ( SELECTEDVALUE ( fComps[role] ), "Subject", "#1F3864", "Peer median", "#BF8F00", "Excluded peer", "#D9D9D9", "#8EA9DB" )
-// v3.2 — Comps page cards. Medians read the model's "Peer median" row (respects the Comps col AD
-// include flags) and fall back to the median of the Peer rows if that row is missing.
+        SWITCH ( SELECTEDVALUE ( fComps[role] ), "Subject", "#1F3864", "Peer median", "#BF8F00", "Excluded peer", "#D9D9D9", "#8EA9DB" )
 MEASURE '_Measures'[EV EBITDA Subject] =
     CALCULATE ( MAX ( fComps[ev_ebitda] ), fComps[role] = "Subject" )
 MEASURE '_Measures'[EV EBIT Subject] =
@@ -192,14 +193,15 @@ MEASURE '_Measures'[EV EBIT Peer Median] =
         CALCULATE ( MEDIAN ( fComps[ev_ebit] ), fComps[role] = "Peer" )
     )
 MEASURE '_Measures'[EV EBITDA Premium] =
-    VAR s = [EV EBITDA Subject]
-    VAR m = [EV EBITDA Peer Median]
-    RETURN DIVIDE ( s - m, m )
+            VAR s = CALCULATE ( MAX ( fComps[ev_ebitda] ), fComps[role] = "Subject" )
+            VAR m = COALESCE (
+                        CALCULATE ( MAX ( fComps[ev_ebitda] ), fComps[role] = "Peer median" ),
+                        CALCULATE ( MEDIAN ( fComps[ev_ebitda] ), fComps[role] = "Peer" ) )
+            RETURN DIVIDE ( s - m, m )
 MEASURE '_Measures'[EV EBIT Premium] =
-    VAR s = [EV EBIT Subject]
-    VAR m = [EV EBIT Peer Median]
-    RETURN DIVIDE ( s - m, m )
-// Card reference labels: the callout shows the multiple (x); median and premium sit together here.
+            VAR s = CALCULATE ( MAX ( fComps[ev_ebit] ), fComps[role] = "Subject" )
+            VAR m = [EV EBIT Peer Median]
+            RETURN DIVIDE ( s - m, m )
 MEASURE '_Measures'[EV EBITDA Ref] =
     "Median " & FORMAT ( [EV EBITDA Peer Median], "0.0" ) & "x · premium "
         & FORMAT ( [EV EBITDA Premium], "+0%;-0%" )
@@ -210,47 +212,60 @@ MEASURE '_Measures'[PE NTM Ref] =
     "Median " & FORMAT ( [PE NTM Peer Median], "0.0" ) & "x · premium "
         & FORMAT ( [PE NTM Premium], "+0%;-0%" )
 MEASURE '_Measures'[Comps Headline] =
-    [Company] & " trades at " & FORMAT ( [PE NTM Premium], "+0%;-0%" )
-        & " to the peer median on calendarized NTM EPS"
-
+            SELECTEDVALUE ( dCompany[ticker] ) & " trades at "
+                & FORMAT ( [PE NTM Premium], "+0%;-0%" )
+                & " to the peer median on calendarized NTM EPS"
 // ---------- Model status -----------------------------------------------------------------
 MEASURE '_Measures'[Model Check] = CALCULATE ( MAX ( fValuation[text] ), fValuation[metric] = "master_check" )
 MEASURE '_Measures'[Open Warnings] = CALCULATE ( MAX ( fValuation[value] ), fValuation[metric] = "warnings" )
-MEASURE '_Measures'[Recommended Cash Policy] = CALCULATE ( MAX ( fValuation[text] ), fValuation[metric] = "cash_policy_rec" )
-// v3.1 — short policy name for cards (needs the dPolicy[Policy Short] column, guide §1.7)
-MEASURE '_Measures'[Recommended Cash Policy Short] =
-    VAR p = [Recommended Cash Policy]
-    RETURN COALESCE ( LOOKUPVALUE ( dPolicy[Policy Short], dPolicy[Policy], p ), p )
-// v3.3 — removes every filter on fValuation (a selected row in the audit table used to blank it /
-// show FAIL), re-applies only the company, and finds the rows by label.
+MEASURE '_Measures'[Recommended Cash Policy] =
+    CALCULATE ( MAX ( fValuation[text] ), fValuation[metric] = "cash_policy_rec" )
+// (v3.4) [Recommended Cash Policy Short] removed from the template
 MEASURE '_Measures'[Status Line] =
-    VAR t    = SELECTEDVALUE ( dCompany[ticker] )
-    VAR chk  = CALCULATE ( MAX ( fValuation[value] ), REMOVEFILTERS ( fValuation ),
-                   dCompany[ticker] = t, CONTAINSSTRING ( fValuation[label], "Model checks" ) )
-    VAR warn = CALCULATE ( MAX ( fValuation[value] ), REMOVEFILTERS ( fValuation ),
-                   dCompany[ticker] = t, CONTAINSSTRING ( fValuation[label], "Open warnings" ) )
-    VAR f    = SELECTEDVALUE ( dCompany[model_file] )
-    VAR d    = SELECTEDVALUE ( dCompany[file_modified] )
-    RETURN
-        "Model checks: " & IF ( chk = 1, "OK", "FAIL" )
-        & " · open warnings: " & FORMAT ( warn, "0" )
-        & " · model file: " & f
-        & " (saved " & FORMAT ( d, "d mmm yyyy hh:mm" ) & ")"
-// v3.3 — audit table value, formatted by fValuation[unit]. Unit codes (COST model v2):
-// %, x, USD/sh, USD m, #, flag, code, code (1 buy, 0 hold, −1 sell). Unlisted codes show 4 dp.
+            VAR t    = SELECTEDVALUE ( dCompany[ticker] )
+            VAR chk  = CALCULATE ( MAX ( fValuation[value] ), REMOVEFILTERS ( fValuation ),
+                           dCompany[ticker] = t, CONTAINSSTRING ( fValuation[label], "Model checks" ) )
+            VAR warn = CALCULATE ( MAX ( fValuation[value] ), REMOVEFILTERS ( fValuation ),
+                           dCompany[ticker] = t, CONTAINSSTRING ( fValuation[label], "Open warnings" ) )
+            VAR f    = SELECTEDVALUE ( dCompany[model_file] )
+            VAR d    = SELECTEDVALUE ( dCompany[file_modified] )
+            RETURN
+                "Model checks: " & IF ( chk = 1, "OK", "FAIL" )
+                & " · open warnings: " & FORMAT ( warn, "0" )
+                & " · model file: " & f
+                & " (saved " & FORMAT ( d, "d mmm yyyy hh:mm" ) & ")"
 MEASURE '_Measures'[Audit Value] =
-    VAR v = MAX ( fValuation[value] )
-    VAR u = MAX ( fValuation[unit] )
-    RETURN
-        IF ( ISBLANK ( v ), BLANK (),
-            SWITCH ( TRUE (),
-                u = "%",                FORMAT ( v, "0.00%" ),
-                u = "x",                FORMAT ( v, "0.0" ) & "x",
-                u = "USD/sh",           FORMAT ( v, "#,##0.00" ),
-                u = "USD m",            FORMAT ( v, "#,##0" ),
-                u IN { "#", "flag" },   FORMAT ( v, "0" ),
-                LEFT ( u, 4 ) = "code", FORMAT ( v, "0" ),
-                FORMAT ( v, "#,##0.0000" ) ) )
+            VAR v = MAX ( fValuation[value] )
+            VAR u = MAX ( fValuation[unit] )
+            RETURN
+                IF ( ISBLANK ( v ), BLANK (),
+                    SWITCH ( TRUE (),
+                        u = "%",           FORMAT ( v, "0.00%" ),
+                        u = "x",           FORMAT ( v, IF ( ABS ( v ) < 10, "0.00", "0.0" ) ) & "x",
+                        u = "USD/sh",      FORMAT ( v, "#,##0.00" ),
+                        u = "USD m",       FORMAT ( v, "#,##0" ),
+                        u IN { "#", "flag" }, FORMAT ( v, "0" ),
+                        LEFT ( u, 4 ) = "code", FORMAT ( v, "0" ),
+                        FORMAT ( v, "#,##0.0000" ) ) )
+
+
+// ---------- v3.4 additions (2026-12-09): multi-company fixes for HD ----------------------
+MEASURE '_Measures'[EBIT Margin Final Year (Live)] =
+    CALCULATE ( [EBIT Margin Final Year], TREATAS ( { "Base" }, dScenario[Scenario] ) )
+MEASURE '_Measures'[Revenue CAGR Forecast (Live)] =
+    CALCULATE ( [Revenue CAGR Forecast], TREATAS ( { "Base" }, dScenario[Scenario] ) )
+MEASURE '_Measures'[RevDCF Subtitle] =
+    "Reverse DCF on the live Base case: inputs needed to justify " & FORMAT([Price], "$#,##0.00") & " (not affected by scenario slicer)"
+MEASURE '_Measures'[FF Axis Min] =
+    FLOOR ( MIN ( MINX ( VALUES ( fFootball[label] ), [FF Low] ), [Target] ) * 0.85, 50 )
+MEASURE '_Measures'[Final FY Label] =
+    "FY" & CALCULATE ( MAX ( fFinancials[fiscal_year] ), fFinancials[period_type] = "E" ) & "E"
+MEASURE '_Measures'[FF Axis Max] =
+    CEILING ( MAX ( MAXX ( VALUES ( fFootball[label] ), [FF Low] + [FF Width] ), [Price] ) * 1.08, 50 )
+MEASURE '_Measures'[EPS Policy Title] =
+    [Final FY Label] & " EPS by cash policy"
+MEASURE '_Measures'[ROE Policy Title] =
+    [Final FY Label] & " ROE by cash policy"
 
 EVALUATE
 ROW (
@@ -289,7 +304,10 @@ ROW (
 //   Custom 0.0"x": PE NTM, PE NTM Peer Median, EV EBITDA Subject, EV EBIT Subject, EV EBITDA Peer Median,
 //       EV EBIT Peer Median
 //   Text (no format): Comps Bar Color, EV EBITDA Ref, EV EBIT Ref, PE NTM Ref, Comps Headline,
-//       Recommended Cash Policy Short, Status Line, Audit Value (already formatted as text)
+//       Status Line, Audit Value (already formatted as text), Final FY Label, EPS Policy Title,
+//       ROE Policy Title, RevDCF Subtitle
+//   Currency $ 0 dp: FF Axis Min, FF Axis Max
+//   Percentage 1 dp (v3.4): EBIT Margin Final Year (Live), Revenue CAGR Forecast (Live)
 //   Decimal 2 dp: Beta          Whole number: Analysts, Open Warnings,
 //       Last Actual FY, Last Forecast FY (no thousands separator)          Diluted Shares: #,##0.0
 // =====================================================================================

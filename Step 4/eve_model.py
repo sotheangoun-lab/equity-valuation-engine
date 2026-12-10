@@ -14,13 +14,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import openpyxl
+from datetime import datetime
 import pandas as pd
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 OUTPUT_COLS = ["ticker", "val_date", "section", "metric", "label", "case", "fiscal_year",
                "period_type", "value", "text", "unit", "source", "cash_policy"]
 
-KEYED_SHEETS = ["Cover", "Inputs", "Market", "WACC", "Assumptions", "DCF", "RevDCF",
+KEYED_SHEETS = ["Cover", "Inputs", "Market", "IS", "WACC", "Assumptions", "DCF", "RevDCF",
                 "Valuation", "Checks", "Comps"]
 
 
@@ -77,7 +78,8 @@ class Model:
         self.out = self._read_output(wb["Output"])
         self.sheets = {s: self._read_sheet(wb[s]) for s in KEYED_SHEETS}
         wb.close()
-        self.modified = pd.Timestamp(self.path.stat().st_mtime, unit="s")
+        # local time of the machine running the report (pd.Timestamp(..., unit="s") would be UTC)
+        self.modified = datetime.fromtimestamp(self.path.stat().st_mtime)
         self.ticker = str(self.out["ticker"].iloc[0])
         self.val_date = pd.Timestamp(self.out["val_date"].iloc[0])
         self._validate()
