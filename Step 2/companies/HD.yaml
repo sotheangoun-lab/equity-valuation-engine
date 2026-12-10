@@ -2,7 +2,7 @@
 ticker: HD
 short_name: Home Depot
 company: The Home Depot, Inc.
-source_path: C:\Users\User\OneDrive\Documents\equity-valuation-pipeline\Step 1\output\HD_financials.xlsx
+source_path: D:\Projects\equity-valuation-pipeline\Step 1\output\HD_financials.xlsx
 fye_rule: sunday_nearest_jan31          # FY2025 ended Sun 1 Feb 2026; 53-wk years FY2018, FY2024
 last_fy: 2025
 source_words: [COST, Costco, Kirkland, Taiwan, membership, warehouse, preopening]

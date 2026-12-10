@@ -5,7 +5,7 @@
 ticker: COST
 short_name: Costco
 company: Costco Wholesale Corporation
-source_path: C:\Users\User\OneDrive\Documents\equity-valuation-pipeline\Step 1\output\COST_financials.xlsx
+source_path: D:\Projects\equity-valuation-pipeline\Step 1\output\COST_financials.xlsx
 fye_rule: sunday_nearest_aug31          # FY2026 ended Sun 30 Aug 2026; 53-wk years FY2017, FY2023
 last_fy: 2026
 source_words: [Home Depot, SRS, GMS]    # notes that name the source company are cleared (whole words)
