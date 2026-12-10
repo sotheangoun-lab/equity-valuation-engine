@@ -1,7 +1,9 @@
 """EVE Step 2 — clone the latest EVE model for a new company.
 
     python new_company.py --source "Models\\EVE_Model_COST_v2.xlsx" --config companies\\HD.yaml \
-                          --out "HD\\EVE_Model_HD_v2.xlsx" [--cache-from "HD\\EVE_Model_HD.xlsx"]
+                          --out "Models\\EVE_Model_HD_v2.xlsx" [--cache-from "HD\\EVE_Model_HD.xlsx"]
+    python new_company.py --source "Models\\EVE_Model_HD_v2.xlsx" --config companies\\COST.yaml \
+                          --out "Models\\EVE_Model_COST_rebuilt.xlsx"   # rebuild test: matches the published COST model
 
 What it does (package-level edits; never touches formulas except where listed):
   1. Makes the workbook year-agnostic (idempotent): every label, key and constant that
@@ -352,6 +354,12 @@ def apply_config(book: Book, cfg: dict, lfy_new: int):
                 set_text(book.cell("Assumptions", f"D{rows[f'{key}|{sc[s]}']}"), txt)
         elif notes:
             set_text(book.cell("Assumptions", f"D{rows[f'{key}|2']}"), notes)
+    # Bear / Bull rows that follow Base (formula in Y) and have no note: label them, as in the original model
+    for k, r in rows.items():
+        if k.endswith(("|1", "|3")):
+            d = book.cell("Assumptions", f"D{r}")
+            if book.cell("Assumptions", f"Y{r}").find("m:f", N) is not None and not book.text(d):
+                set_text(d, "Same as Base")
     # Scheduled debt maturities (Schedules row debt_maturities, forecast years 2..10; year 1 = BS current)
     srow = None
     for c in book.cells("Schedules"):
@@ -392,7 +400,8 @@ def clear_company_notes(book: Book, words, skip: set, lfy_src: int):
     """Clear col-D notes that describe the source company: they name it, cite one of its historical
     years, or are scenario rationale (Assumptions rows keyed metric|scenario). Forecast-year notes stay
     (they become formulas in make_year_agnostic)."""
-    wpat = re.compile("|".join(map(re.escape, words)), re.I) if words else None
+    # whole words only: "COST" must not match cost_of_debt / cost_of_revenue
+    wpat = re.compile(r"\b(?:" + "|".join(map(re.escape, words)) + r")\b", re.I) if words else None
     n = 0
     akeys = {}
     for c in book.cells("Assumptions"):

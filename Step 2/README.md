@@ -7,7 +7,7 @@ One standard Excel model per company: 3-statement forecast, DCF, reverse DCF, tr
 | `Models/EVE_Model_COST_v2.xlsx` | Costco (FYE Aug) — reference model used for the published report |
 | `Models/EVE_Model_HD_v2.xlsx` | Home Depot (FYE Jan) — first company cloned with `new_company.py` |
 | `new_company.py` | Clones the latest working model for a new ticker from a YAML of company inputs |
-| `companies/<TICKER>.yaml` | Record of every company-specific input (peers, market inputs, assumptions, debt maturities) |
+| `companies/<TICKER>.yaml` | Every company-specific input in one file — peers, manual market inputs with sources, Bear / Base / Bull drivers with rationale, debt maturities, special dividends, labels (`COST.yaml`, `HD.yaml`) |
 | `guides/` | [Model conventions](guides/model-conventions.md) · [Market data, consensus and beta](guides/market-and-beta.md) (Power Query code) · [Peer comps](guides/peer-comps.md) (peer selection, queries, method) |
 
 ## Model map
@@ -34,3 +34,5 @@ cd "Step 2"
 python new_company.py --source "Models\EVE_Model_COST_v2.xlsx" --config companies\HD.yaml --out "Models\EVE_Model_HD_v2.xlsx"
 ```
 Then in Excel: point Inputs › SourcePath to your local Step 1 output, **Data › Refresh All → F9 → check Checks → Save**.
+
+**Rebuild test (2026-12-09).** Each model can be regenerated from the other: `--source Models\EVE_Model_HD_v2.xlsx --config companies\COST.yaml` reproduces the published COST model — every timeseries, valuation, football-field and comps row in `tbl_output`, and all 290 CaseGrid rows in each of Bear / Base / Bull (DCF $296.20 / $458.32 / $690.56), match to machine precision; rebuilding HD from the COST model matches the saved HD model the same way. So a company's model is fully defined by the template plus its YAML file.
